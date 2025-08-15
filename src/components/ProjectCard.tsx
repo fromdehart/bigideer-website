@@ -21,11 +21,11 @@ interface ProjectCardProps {
 export const ProjectCard = ({ project }: ProjectCardProps) => {
   return (
     <Card className={`group relative overflow-hidden bg-gradient-card shadow-card hover:shadow-magical transition-all duration-300 hover:-translate-y-1 ${
-      project.featured ? 'ring-2 ring-primary/20 animate-glow-pulse' : ''
+      project.featured ? 'ring-2 ring-primary/20' : ''
     }`}>
       {project.featured && (
         <div className="absolute top-3 right-3 z-10">
-          <Badge variant="default" className="bg-gradient-primary text-primary-foreground shadow-glow animate-bounce-in">
+          <Badge variant="default" className="bg-gradient-primary text-primary-foreground shadow-glow">
             <Sparkles className="w-3 h-3 mr-1" />
             Featured
           </Badge>

@@ -113,7 +113,6 @@ const Index = () => {
               variant="hero" 
               size="lg"
               onClick={() => setShowIdeaForm(true)}
-              className="animate-glow-pulse"
             >
               <Lightbulb className="w-5 h-5 mr-2" />
               Share Your Idea

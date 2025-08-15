@@ -126,14 +126,6 @@ export default {
 						transform: 'translateY(-6px)'
 					}
 				},
-				'glow-pulse': {
-					'0%, 100%': {
-						boxShadow: '0 0 20px hsl(var(--primary) / 0.3)'
-					},
-					'50%': {
-						boxShadow: '0 0 40px hsl(var(--primary) / 0.6)'
-					}
-				},
 				'slide-up': {
 					'0%': {
 						transform: 'translateY(20px)',
@@ -150,7 +142,7 @@ export default {
 				'accordion-up': 'accordion-up 0.2s ease-out',
 				'bounce-in': 'bounce-in 0.6s ease-out',
 				'float': 'float 3s ease-in-out infinite',
-				'glow-pulse': 'glow-pulse 2s ease-in-out infinite',
+				
 				'slide-up': 'slide-up 0.4s ease-out'
 			}
 		}
