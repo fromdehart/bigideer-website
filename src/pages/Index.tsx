@@ -182,13 +182,13 @@ const Index = () => {
       </section>
 
       {/* Ideas Section */}
-      <section className="container mx-auto px-4 py-6 bg-gradient-to-r from-primary/5 via-transparent to-accent/5 rounded-3xl mx-4">
+      <section className="container mx-auto px-4 py-12 bg-gradient-to-r from-primary/5 via-transparent to-accent/5 rounded-3xl mx-4">
         <div className="mb-8">
           <h2 className="text-3xl font-semibold text-foreground">
-            Community Ideas
+            Community Ideers
           </h2>
-          <p className="text-muted-foreground mb-3">
-            Browse ideas from our community, upvote your favorites, and join the conversation.
+          <p className="text-muted-foreground mb-6">
+            Browse ideers from our community, upvote your favorites, and join the conversation.
           </p>
           
           {!showIdeaForm && (
@@ -198,7 +198,7 @@ const Index = () => {
               size="lg"
             >
               <Sparkles className="w-5 h-5 mr-2" />
-              Share Your Idea
+              Share Your Ideer
             </Button>
           )}
         </div>
@@ -232,7 +232,7 @@ const Index = () => {
         {ideas.length === 0 && (
           <div className="text-center py-12">
             <p className="text-muted-foreground text-lg">
-              Be the first to share an idea! What's brewing in your creative mind?
+              Be the first to share an ideer! What's brewing in your creative mind?
             </p>
           </div>
         )}
@@ -245,7 +245,7 @@ const Index = () => {
             Built with passion for creative minds who love to share and build together.
           </p>
           <p className="text-sm text-muted-foreground">
-            Have a project idea? Want to collaborate? The community is here for you.
+            Have a project ideer? Want to collaborate? The community is here for you.
           </p>
         </div>
       </footer>
