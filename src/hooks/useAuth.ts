@@ -29,8 +29,15 @@ export const useAuth = () => {
 
   const isAdmin = userRoles.some(role => role.role === 'admin');
 
+  // Debug logging
+  console.log('useAuth - User Roles:', userRoles);
+  console.log('useAuth - IsAdmin:', isAdmin);
+  console.log('useAuth - User:', user);
+
   const fetchUserData = useCallback(async (userId: string) => {
     try {
+      console.log('useAuth - Fetching user data for:', userId);
+      
       // Fetch profile
       const { data: profileData } = await supabase
         .from('profiles')
@@ -39,6 +46,7 @@ export const useAuth = () => {
         .single();
 
       if (profileData) {
+        console.log('useAuth - Profile fetched:', profileData);
         setProfile(profileData);
       }
 
@@ -49,7 +57,10 @@ export const useAuth = () => {
         .eq('user_id', userId);
 
       if (rolesData) {
+        console.log('useAuth - User roles fetched:', rolesData);
         setUserRoles(rolesData);
+      } else {
+        console.log('useAuth - No user roles found for user:', userId);
       }
     } catch (error) {
       console.error('Error fetching user data:', error);
