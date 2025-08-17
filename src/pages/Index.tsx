@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Lightbulb, Heart, Rocket } from "lucide-react";
+import { Sparkles, Settings, LogIn, LogOut, User } from "lucide-react";
 import { ProjectCard } from "@/components/ProjectCard";
 import { IdeaCard } from "@/components/IdeaCard";
 import { IdeaForm } from "@/components/IdeaForm";
+import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { Link } from "react-router-dom";
 
 interface Project {
   id: string;
@@ -34,6 +36,7 @@ const Index = () => {
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [showIdeaForm, setShowIdeaForm] = useState(false);
   const [loading, setLoading] = useState(true);
+  const { user, isAdmin, signOut } = useAuth();
 
   useEffect(() => {
     fetchData();
@@ -90,6 +93,54 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-accent/10">
+      {/* Header with auth controls */}
+      <header className="container mx-auto px-4 py-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <div className="bg-gradient-primary p-2 rounded-full">
+              <Sparkles className="w-5 h-5 text-white" />
+            </div>
+            <span className="text-xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+              Big Ideer
+            </span>
+          </div>
+          
+          <div className="flex items-center space-x-2">
+            {user ? (
+              <>
+                <div className="flex items-center space-x-2 mr-4">
+                  <User className="w-4 h-4 text-muted-foreground" />
+                  <span className="text-sm text-muted-foreground">
+                    {user.email}
+                  </span>
+                </div>
+                
+                {isAdmin && (
+                  <Button variant="outline" asChild size="sm">
+                    <Link to="/admin">
+                      <Settings className="w-4 h-4 mr-2" />
+                      Admin
+                    </Link>
+                  </Button>
+                )}
+                
+                <Button variant="outline" onClick={signOut} size="sm">
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Sign Out
+                </Button>
+              </>
+            ) : (
+              <Button variant="outline" asChild size="sm">
+                <Link to="/auth">
+                  <LogIn className="w-4 h-4 mr-2" />
+                  Sign In
+                </Link>
+              </Button>
+            )}
+          </div>
+        </div>
+      </header>
+
       {/* Projects Section - Now the main focus */}
       <section className="container mx-auto px-4 py-6">
         <div className="text-center mb-12">
