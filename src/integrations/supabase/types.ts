@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       comments: {
         Row: {
+          author_email: string | null
           author_name: string
           content: string
           created_at: string
@@ -23,6 +24,7 @@ export type Database = {
           idea_id: string
         }
         Insert: {
+          author_email?: string | null
           author_name: string
           content: string
           created_at?: string
@@ -30,6 +32,7 @@ export type Database = {
           idea_id: string
         }
         Update: {
+          author_email?: string | null
           author_name?: string
           content?: string
           created_at?: string
@@ -52,6 +55,7 @@ export type Database = {
           description: string
           id: string
           submitted_by: string
+          submitted_by_email: string | null
           title: string
           updated_at: string
           upvotes: number | null
@@ -61,6 +65,7 @@ export type Database = {
           description: string
           id?: string
           submitted_by: string
+          submitted_by_email?: string | null
           title: string
           updated_at?: string
           upvotes?: number | null
@@ -70,6 +75,7 @@ export type Database = {
           description?: string
           id?: string
           submitted_by?: string
+          submitted_by_email?: string | null
           title?: string
           updated_at?: string
           upvotes?: number | null

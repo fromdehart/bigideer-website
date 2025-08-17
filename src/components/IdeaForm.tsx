@@ -15,12 +15,13 @@ export const IdeaForm = ({ onIdeaSubmitted }: IdeaFormProps) => {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [submittedBy, setSubmittedBy] = useState("");
+  const [submittedByEmail, setSubmittedByEmail] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !description.trim() || !submittedBy.trim()) return;
+    if (!title.trim() || !description.trim() || !submittedBy.trim() || !submittedByEmail.trim()) return;
 
     setIsSubmitting(true);
 
@@ -29,13 +30,15 @@ export const IdeaForm = ({ onIdeaSubmitted }: IdeaFormProps) => {
       .insert({
         title: title.trim(),
         description: description.trim(),
-        submitted_by: submittedBy.trim()
+        submitted_by: submittedBy.trim(),
+        submitted_by_email: submittedByEmail.trim()
       });
 
     if (!error) {
       setTitle("");
       setDescription("");
       setSubmittedBy("");
+      setSubmittedByEmail("");
       onIdeaSubmitted();
       toast({
         description: "Your idea has been shared! 🎉 Thanks for contributing!",
@@ -79,6 +82,21 @@ export const IdeaForm = ({ onIdeaSubmitted }: IdeaFormProps) => {
           </div>
 
           <div className="space-y-2">
+            <label htmlFor="email" className="text-sm font-medium text-foreground">
+              Your Email
+            </label>
+            <Input
+              id="email"
+              type="email"
+              placeholder="your.email@example.com"
+              value={submittedByEmail}
+              onChange={(e) => setSubmittedByEmail(e.target.value)}
+              required
+              className="transition-all duration-200 focus:shadow-card"
+            />
+          </div>
+
+          <div className="space-y-2">
             <label htmlFor="title" className="text-sm font-medium text-foreground">
               Idea Title
             </label>
@@ -109,7 +127,7 @@ export const IdeaForm = ({ onIdeaSubmitted }: IdeaFormProps) => {
 
           <Button 
             type="submit" 
-            disabled={isSubmitting || !title.trim() || !description.trim() || !submittedBy.trim()}
+            disabled={isSubmitting || !title.trim() || !description.trim() || !submittedBy.trim() || !submittedByEmail.trim()}
             variant="hero"
             size="lg"
             className="w-full animate-bounce-in"

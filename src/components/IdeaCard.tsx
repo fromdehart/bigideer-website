@@ -35,6 +35,7 @@ export const IdeaCard = ({ idea, onUpvote, onCommentAdded }: IdeaCardProps) => {
   const [comments, setComments] = useState<Comment[]>([]);
   const [newComment, setNewComment] = useState("");
   const [authorName, setAuthorName] = useState("");
+  const [authorEmail, setAuthorEmail] = useState("");
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
   const [hasUpvoted, setHasUpvoted] = useState(false);
   const { toast } = useToast();
@@ -89,7 +90,7 @@ export const IdeaCard = ({ idea, onUpvote, onCommentAdded }: IdeaCardProps) => {
 
   const handleSubmitComment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newComment.trim() || !authorName.trim()) return;
+    if (!newComment.trim() || !authorName.trim() || !authorEmail.trim()) return;
 
     setIsSubmittingComment(true);
 
@@ -98,11 +99,14 @@ export const IdeaCard = ({ idea, onUpvote, onCommentAdded }: IdeaCardProps) => {
       .insert({
         idea_id: idea.id,
         author_name: authorName.trim(),
+        author_email: authorEmail.trim(),
         content: newComment.trim()
       });
 
     if (!error) {
       setNewComment("");
+      setAuthorName("");
+      setAuthorEmail("");
       toast({
         description: "Comment added successfully! ✨",
       });
@@ -199,6 +203,13 @@ export const IdeaCard = ({ idea, onUpvote, onCommentAdded }: IdeaCardProps) => {
                 onChange={(e) => setAuthorName(e.target.value)}
                 required
               />
+              <Input
+                type="email"
+                placeholder="Your email address"
+                value={authorEmail}
+                onChange={(e) => setAuthorEmail(e.target.value)}
+                required
+              />
               <Textarea
                 placeholder="Add your thoughts..."
                 value={newComment}
@@ -209,7 +220,7 @@ export const IdeaCard = ({ idea, onUpvote, onCommentAdded }: IdeaCardProps) => {
               <Button 
                 type="submit" 
                 size="sm" 
-                disabled={isSubmittingComment || !newComment.trim() || !authorName.trim()}
+                disabled={isSubmittingComment || !newComment.trim() || !authorName.trim() || !authorEmail.trim()}
                 variant="hero"
               >
                 <Send className="w-4 h-4 mr-1" />
