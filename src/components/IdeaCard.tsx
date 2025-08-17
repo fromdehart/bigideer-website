@@ -78,7 +78,7 @@ export const IdeaCard = ({ idea, onUpvote, onCommentAdded }: IdeaCardProps) => {
       setHasUpvoted(true);
       onUpvote(idea.id);
       toast({
-        description: "Thanks for your upvote! 💜",
+        description: "Thank you for your upvote!",
       });
     } else if (error.code === '23505') { // Unique constraint violation
       toast({
@@ -108,7 +108,7 @@ export const IdeaCard = ({ idea, onUpvote, onCommentAdded }: IdeaCardProps) => {
       setAuthorName("");
       setAuthorEmail("");
       toast({
-        description: "Comment added successfully! ✨",
+        description: "Comment added successfully!",
       });
       await fetchComments();
       onCommentAdded(idea.id);
@@ -132,56 +132,47 @@ export const IdeaCard = ({ idea, onUpvote, onCommentAdded }: IdeaCardProps) => {
   };
 
   return (
-    <Card className="group bg-gradient-card shadow-card hover:shadow-magical transition-all duration-300 hover:-translate-y-1 animate-slide-up">
+    <Card className="group relative overflow-hidden bg-gradient-card shadow-card hover:shadow-magical transition-all duration-300 hover:-translate-y-1">
       <CardContent className="p-6">
-        <div className="flex items-start justify-between mb-4">
-          <div className="flex-1">
-            <h3 className="text-lg font-bold text-card-foreground mb-2 group-hover:text-primary transition-colors">
-              {idea.title}
-            </h3>
-            <p className="text-muted-foreground mb-3">
-              {idea.description}
-            </p>
-          </div>
+        <h3 className="text-xl font-bold text-card-foreground mb-2 group-hover:text-primary transition-colors">
+          {idea.title}
+        </h3>
+        
+        <p className="text-muted-foreground mb-4 line-clamp-2">
+          {idea.description}
+        </p>
+        
+        <div className="flex flex-wrap gap-2 mb-4">
+          <Badge variant="secondary" className="text-xs">
+            by {idea.submitted_by}
+          </Badge>
+          <Badge variant="outline" className="text-xs">
+            {formatDate(idea.created_at)}
+          </Badge>
         </div>
+        
+        <div className="flex gap-2">
+          <Button
+            variant="hero"
+            size="sm"
+            onClick={handleUpvote}
+            disabled={hasUpvoted}
+            className={`${hasUpvoted ? 'bg-success text-success-foreground' : ''} transition-colors`}
+          >
+            <Heart className={`w-4 h-4 mr-1 ${hasUpvoted ? 'fill-current' : ''}`} />
+            {idea.upvotes}
+          </Button>
 
-        <div className="flex items-center justify-between text-sm text-muted-foreground mb-4">
-          <div className="flex items-center gap-2">
-            <Badge variant="outline" className="text-xs">
-              by {idea.submitted_by}
-            </Badge>
-            <span className="flex items-center gap-1">
-              <Calendar className="w-3 h-3" />
-              {formatDate(idea.created_at)}
-            </span>
-          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleToggleComments}
+          >
+            <MessageCircle className="w-4 h-4 mr-1" />
+            {comments.length} Comments
+          </Button>
         </div>
-
-        <div className="flex items-center justify-between">
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleUpvote}
-              disabled={hasUpvoted}
-              className={`${hasUpvoted ? 'bg-success text-success-foreground' : 'hover:bg-success/10'} transition-colors`}
-            >
-              <Heart className={`w-4 h-4 mr-1 ${hasUpvoted ? 'fill-current' : ''}`} />
-              {idea.upvotes}
-            </Button>
-
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleToggleComments}
-              className="hover:bg-primary/10"
-            >
-              <MessageCircle className="w-4 h-4 mr-1" />
-              {comments.length} Comments
-            </Button>
-          </div>
-        </div>
-
+        
         {showComments && (
           <div className="mt-6 pt-6 border-t border-border space-y-4">
             {comments.map((comment) => (
@@ -211,20 +202,31 @@ export const IdeaCard = ({ idea, onUpvote, onCommentAdded }: IdeaCardProps) => {
                 required
               />
               <Textarea
-                placeholder="Add your thoughts..."
+                placeholder="Add your comment..."
                 value={newComment}
                 onChange={(e) => setNewComment(e.target.value)}
-                rows={3}
                 required
+                rows={3}
+                className="resize-none"
               />
               <Button 
                 type="submit" 
+                variant="hero" 
                 size="sm" 
-                disabled={isSubmittingComment || !newComment.trim() || !authorName.trim() || !authorEmail.trim()}
-                variant="hero"
+                disabled={isSubmittingComment}
+                className="w-full"
               >
-                <Send className="w-4 h-4 mr-1" />
-                {isSubmittingComment ? "Sending..." : "Add Comment"}
+                {isSubmittingComment ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin mr-2" />
+                    Adding...
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-4 h-4 mr-1" />
+                    Add Comment
+                  </>
+                )}
               </Button>
             </form>
           </div>

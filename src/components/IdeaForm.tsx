@@ -41,7 +41,7 @@ export const IdeaForm = ({ onIdeaSubmitted }: IdeaFormProps) => {
       setSubmittedByEmail("");
       onIdeaSubmitted();
       toast({
-        description: "Your idea has been shared! 🎉 Thanks for contributing!",
+        description: "Your idea has been shared successfully. Thank you for contributing!",
       });
     } else {
       toast({
@@ -58,10 +58,10 @@ export const IdeaForm = ({ onIdeaSubmitted }: IdeaFormProps) => {
       <CardHeader className="text-center">
         <CardTitle className="flex items-center justify-center gap-2 text-2xl bg-gradient-primary bg-clip-text text-transparent">
           <Lightbulb className="w-6 h-6 text-primary animate-bounce-in" />
-          Share Your Big Idea!
+          Share Your Idea
         </CardTitle>
         <p className="text-muted-foreground">
-          Got something cool brewing? Let the community know and see what others think!
+          Have an innovative concept? Share it with the community and get feedback.
         </p>
       </CardHeader>
       
@@ -73,7 +73,7 @@ export const IdeaForm = ({ onIdeaSubmitted }: IdeaFormProps) => {
             </label>
             <Input
               id="name"
-              placeholder="What should we call you?"
+              placeholder="Enter your name"
               value={submittedBy}
               onChange={(e) => setSubmittedBy(e.target.value)}
               required
@@ -102,7 +102,7 @@ export const IdeaForm = ({ onIdeaSubmitted }: IdeaFormProps) => {
             </label>
             <Input
               id="title"
-              placeholder="What's your big idea called?"
+              placeholder="Give your idea a clear, descriptive title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required
@@ -112,16 +112,16 @@ export const IdeaForm = ({ onIdeaSubmitted }: IdeaFormProps) => {
 
           <div className="space-y-2">
             <label htmlFor="description" className="text-sm font-medium text-foreground">
-              Tell us about it!
+              Description
             </label>
             <Textarea
               id="description"
-              placeholder="Describe your idea... what makes it special? What would it do? Why is it awesome?"
+              placeholder="Describe your idea in detail. What problem does it solve? How would it work?"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              rows={4}
               required
-              className="resize-none transition-all duration-200 focus:shadow-card"
+              rows={4}
+              className="transition-all duration-200 focus:shadow-card resize-none"
             />
           </div>
 

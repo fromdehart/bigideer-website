@@ -90,9 +90,9 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-primary/5 to-accent/10">
-      {/* Hero Section */}
-      <header className="container mx-auto px-4 py-12 text-center">
-        <div className="max-w-4xl mx-auto animate-slide-up">
+      {/* Projects Section - Now the main focus */}
+      <section className="container mx-auto px-4 py-6">
+        <div className="text-center mb-12">
           <div className="flex justify-center mb-6">
             <div className="bg-gradient-primary p-6 rounded-full shadow-glow animate-float">
               <Sparkles className="w-12 h-12 text-white" />
@@ -102,38 +102,14 @@ const Index = () => {
           <h1 className="text-5xl md:text-6xl font-bold bg-gradient-primary bg-clip-text text-transparent mb-6 animate-bounce-in">
             What's the Big Ideer!?
           </h1>
-          
-          <p className="text-xl text-muted-foreground mb-8 animate-slide-up">
-            Discover fun creative projects and share your wildest ideas with our playful community! 
-            ✨ From vibe coding to big dreams - let's build something amazing together!
-          </p>
-          
-          <div className="flex flex-col sm:flex-row gap-4 justify-center animate-bounce-in">
-            <Button 
-              variant="hero" 
-              size="lg"
-              onClick={() => setShowIdeaForm(true)}
-            >
-              <Lightbulb className="w-5 h-5 mr-2" />
-              Share Your Idea
-            </Button>
-            <Button variant="outline" size="lg">
-              <Heart className="w-5 h-5 mr-2" />
-              Explore Projects
-            </Button>
-          </div>
         </div>
-      </header>
-
-      {/* Projects Section */}
-      <section className="container mx-auto px-4 py-16">
-        <div className="text-center mb-12">
-          <h2 className="text-4xl font-bold text-foreground mb-4 flex items-center justify-center gap-3">
-            <Rocket className="w-8 h-8 text-primary animate-bounce-in" />
-            Our Creative Projects
+        
+        <div className="mb-4">
+          <h2 className="text-3xl font-semibold text-foreground">
+            Our Current Projects
           </h2>
-          <p className="text-xl text-muted-foreground">
-            Check out what we've been building! Each project is a little experiment in fun.
+          <p className="text-muted-foreground">
+          Check out what we've been building!
           </p>
         </div>
         
@@ -146,23 +122,22 @@ const Index = () => {
         </div>
         
         {projects.length === 0 && (
-          <div className="text-center py-12">
+          <div className="text-center py-6">
             <p className="text-muted-foreground text-lg">
-              🚧 Projects coming soon! We're cooking up something special...
+              Projects coming soon! We're working on something special.
             </p>
           </div>
         )}
       </section>
 
       {/* Ideas Section */}
-      <section className="container mx-auto px-4 py-16 bg-gradient-to-r from-primary/5 via-transparent to-accent/5 rounded-3xl mx-4">
-        <div className="text-center mb-12">
-          <h2 className="text-4xl font-bold text-foreground mb-4 flex items-center justify-center gap-3">
-            <Lightbulb className="w-8 h-8 text-accent animate-bounce-in" />
+      <section className="container mx-auto px-4 py-6 bg-gradient-to-r from-primary/5 via-transparent to-accent/5 rounded-3xl mx-4">
+        <div className="mb-8">
+          <h2 className="text-3xl font-semibold text-foreground">
             Community Ideas
           </h2>
-          <p className="text-xl text-muted-foreground mb-8">
-            Browse ideas from our community, upvote your favorites, and join the conversation!
+          <p className="text-muted-foreground mb-3">
+            Browse ideas from our community, upvote your favorites, and join the conversation.
           </p>
           
           {!showIdeaForm && (
@@ -170,10 +145,9 @@ const Index = () => {
               variant="hero" 
               onClick={() => setShowIdeaForm(true)}
               size="lg"
-              className="mb-8"
             >
               <Sparkles className="w-5 h-5 mr-2" />
-              Add Your Idea
+              Share Your Idea
             </Button>
           )}
         </div>
@@ -192,9 +166,9 @@ const Index = () => {
           </div>
         )}
         
-        <div className="grid md:grid-cols-2 gap-6 max-w-6xl mx-auto">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
           {ideas.map((idea, index) => (
-            <div key={idea.id} style={{ animationDelay: `${index * 50}ms` }}>
+            <div key={idea.id} style={{ animationDelay: `${index * 100}ms` }}>
               <IdeaCard 
                 idea={idea} 
                 onUpvote={handleUpvote}
@@ -207,7 +181,7 @@ const Index = () => {
         {ideas.length === 0 && (
           <div className="text-center py-12">
             <p className="text-muted-foreground text-lg">
-              💡 Be the first to share an idea! What's brewing in your creative mind?
+              Be the first to share an idea! What's brewing in your creative mind?
             </p>
           </div>
         )}
@@ -217,10 +191,10 @@ const Index = () => {
       <footer className="container mx-auto px-4 py-12 text-center">
         <div className="max-w-2xl mx-auto">
           <p className="text-muted-foreground mb-4">
-            Built with ❤️ for creative minds who love to share and build together.
+            Built with passion for creative minds who love to share and build together.
           </p>
           <p className="text-sm text-muted-foreground">
-            Have a project idea? Want to collaborate? The community is here for you! 🌟
+            Have a project idea? Want to collaborate? The community is here for you.
           </p>
         </div>
       </footer>

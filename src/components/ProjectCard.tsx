@@ -64,7 +64,7 @@ export const ProjectCard = ({ project }: ProjectCardProps) => {
             <Button variant="hero" size="sm" asChild>
               <a href={project.demo_url} target="_blank" rel="noopener noreferrer">
                 <ExternalLink className="w-4 h-4 mr-1" />
-                Try it
+                View Demo
               </a>
             </Button>
           )}
@@ -73,7 +73,7 @@ export const ProjectCard = ({ project }: ProjectCardProps) => {
             <Button variant="outline" size="sm" asChild>
               <a href={project.github_url} target="_blank" rel="noopener noreferrer">
                 <Github className="w-4 h-4 mr-1" />
-                Code
+                View Code
               </a>
             </Button>
           )}
