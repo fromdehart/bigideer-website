@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
@@ -16,6 +17,7 @@ interface Idea {
   upvotes: number;
   created_at: string;
   updated_at: string;
+  status?: string;
 }
 
 interface AdminIdeaFormProps {
@@ -29,7 +31,8 @@ export const AdminIdeaForm = ({ idea, onSubmit, onCancel }: AdminIdeaFormProps) 
     title: '',
     description: '',
     submitted_by: '',
-    submitted_by_email: ''
+    submitted_by_email: '',
+    status: 'approved'
   });
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
@@ -40,7 +43,8 @@ export const AdminIdeaForm = ({ idea, onSubmit, onCancel }: AdminIdeaFormProps) 
         title: idea.title,
         description: idea.description,
         submitted_by: idea.submitted_by,
-        submitted_by_email: idea.submitted_by_email || ''
+        submitted_by_email: idea.submitted_by_email || '',
+        status: idea.status || 'approved'
       });
     }
   }, [idea]);
@@ -98,65 +102,79 @@ export const AdminIdeaForm = ({ idea, onSubmit, onCancel }: AdminIdeaFormProps) 
       <CardHeader>
         <CardTitle>{idea ? 'Edit Idea' : 'Add New Idea'}</CardTitle>
         <CardDescription>
-          {idea ? 'Update idea information' : 'Create a new community idea'}
+          {idea ? 'Update the idea details below.' : 'Create a new community idea.'}
         </CardDescription>
       </CardHeader>
       
       <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="title">Title *</Label>
+            <Label htmlFor="title">Title</Label>
             <Input
               id="title"
               value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+              placeholder="Enter idea title"
               required
-              className="focus-ring"
             />
           </div>
           
           <div className="space-y-2">
-            <Label htmlFor="description">Description *</Label>
+            <Label htmlFor="description">Description</Label>
             <Textarea
               id="description"
               value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              required
+              onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+              placeholder="Describe the idea in detail"
               rows={4}
-              className="focus-ring"
+              required
             />
           </div>
           
-          <div className="grid md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <Label htmlFor="submitted_by">Submitted By *</Label>
-              <Input
-                id="submitted_by"
-                value={formData.submitted_by}
-                onChange={(e) => setFormData({ ...formData, submitted_by: e.target.value })}
-                required
-                className="focus-ring"
-              />
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="submitted_by_email">Submitter Email</Label>
-              <Input
-                id="submitted_by_email"
-                type="email"
-                value={formData.submitted_by_email}
-                onChange={(e) => setFormData({ ...formData, submitted_by_email: e.target.value })}
-                className="focus-ring"
-              />
-            </div>
+          <div className="space-y-2">
+            <Label htmlFor="submitted_by">Submitted By</Label>
+            <Input
+              id="submitted_by"
+              value={formData.submitted_by}
+              onChange={(e) => setFormData(prev => ({ ...prev, submitted_by: e.target.value }))}
+              placeholder="Enter submitter's name"
+              required
+            />
           </div>
           
-          <div className="flex gap-3 pt-4">
-            <Button type="submit" disabled={loading}>
-              {loading ? 'Saving...' : (idea ? 'Update Idea' : 'Create Idea')}
-            </Button>
+          <div className="space-y-2">
+            <Label htmlFor="submitted_by_email">Email (Optional)</Label>
+            <Input
+              id="submitted_by_email"
+              type="email"
+              value={formData.submitted_by_email}
+              onChange={(e) => setFormData(prev => ({ ...prev, submitted_by_email: e.target.value }))}
+              placeholder="Enter submitter's email"
+            />
+          </div>
+          
+          <div className="space-y-2">
+            <Label htmlFor="status">Status</Label>
+            <Select
+              value={formData.status}
+              onValueChange={(value) => setFormData(prev => ({ ...prev, status: value }))}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="approved">Approved</SelectItem>
+                <SelectItem value="needs_review">Needs Review</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          
+          <div className="flex justify-end space-x-2 pt-4">
             <Button type="button" variant="outline" onClick={onCancel}>
               Cancel
+            </Button>
+            <Button type="submit" disabled={loading}>
+              {loading ? 'Saving...' : (idea ? 'Update Idea' : 'Create Idea')}
             </Button>
           </div>
         </form>

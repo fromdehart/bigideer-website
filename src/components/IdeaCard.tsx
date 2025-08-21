@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { Heart, MessageCircle, Send, Calendar } from "lucide-react";
+import { Heart, MessageCircle, Send, Calendar, Clock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -15,6 +15,7 @@ interface Idea {
   submitted_by: string;
   upvotes: number;
   created_at: string;
+  status?: string;
 }
 
 interface Comment {
@@ -22,6 +23,7 @@ interface Comment {
   author_name: string;
   content: string;
   created_at: string;
+  status?: string;
 }
 
 interface IdeaCardProps {
@@ -37,6 +39,7 @@ export const IdeaCard = ({ idea, onUpvote, onCommentAdded }: IdeaCardProps) => {
   const [authorName, setAuthorName] = useState("");
   const [authorEmail, setAuthorEmail] = useState("");
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
+  const [isModeratingComment, setIsModeratingComment] = useState(false);
   const [hasUpvoted, setHasUpvoted] = useState(false);
   const { toast } = useToast();
 
@@ -46,6 +49,7 @@ export const IdeaCard = ({ idea, onUpvote, onCommentAdded }: IdeaCardProps) => {
         .from('comments')
         .select('*')
         .eq('idea_id', idea.id)
+        .eq('status', 'approved') // Only fetch approved comments
         .order('created_at', { ascending: true });
 
       if (data && !error) {
@@ -94,32 +98,71 @@ export const IdeaCard = ({ idea, onUpvote, onCommentAdded }: IdeaCardProps) => {
 
     setIsSubmittingComment(true);
 
-    const { error } = await supabase
-      .from('comments')
-      .insert({
-        idea_id: idea.id,
-        author_name: authorName.trim(),
-        author_email: authorEmail.trim(),
-        content: newComment.trim()
+    try {
+      // First, insert the comment with 'needs_review' status
+      const { data: commentData, error: insertError } = await supabase
+        .from('comments')
+        .insert({
+          idea_id: idea.id,
+          author_name: authorName.trim(),
+          author_email: authorEmail.trim(),
+          content: newComment.trim(),
+          status: 'needs_review' // Explicitly set status
+        })
+        .select()
+        .single();
+
+      if (insertError) throw insertError;
+
+      // Show moderation message
+      setIsModeratingComment(true);
+      toast({
+        description: "Your comment has been submitted and is being reviewed by AI...",
       });
 
-    if (!error) {
+      // Call the edge function for AI moderation
+      const { data: moderationResult, error: moderationError } = await supabase.functions.invoke('moderate-content', {
+        body: {
+          content: newComment.trim(),
+          type: 'comment'
+        }
+      });
+
+      if (moderationError) {
+        console.error('Moderation error:', moderationError);
+        // Even if moderation fails, the comment is still submitted and will be reviewed manually
+        toast({
+          description: "Your comment has been submitted and will be reviewed shortly!",
+        });
+      } else {
+        toast({
+          description: moderationResult?.moderation_result === 'approved' 
+            ? "Your comment has been approved and is now visible!" 
+            : "Your comment has been submitted and is under review.",
+        });
+      }
+
+      // Reset form
       setNewComment("");
       setAuthorName("");
       setAuthorEmail("");
-      toast({
-        description: "Comment added successfully!",
-      });
-      await fetchComments();
-      onCommentAdded(idea.id);
-    } else {
+      
+      // Refresh comments to show the new one if approved
+      if (moderationResult?.moderation_result === 'approved') {
+        await fetchComments();
+        onCommentAdded(idea.id);
+      }
+
+    } catch (error) {
+      console.error('Error submitting comment:', error);
       toast({
         description: "Failed to add comment. Please try again.",
         variant: "destructive"
       });
+    } finally {
+      setIsSubmittingComment(false);
+      setIsModeratingComment(false);
     }
-
-    setIsSubmittingComment(false);
   };
 
   const formatDate = (dateString: string) => {
@@ -149,6 +192,12 @@ export const IdeaCard = ({ idea, onUpvote, onCommentAdded }: IdeaCardProps) => {
           <Badge variant="outline" className="text-xs">
             {formatDate(idea.created_at)}
           </Badge>
+          {idea.status === 'needs_review' && (
+            <Badge variant="outline" className="text-xs bg-yellow-100 text-yellow-800 border-yellow-200">
+              <Clock className="w-3 h-3 mr-1" />
+              Under Review
+            </Badge>
+          )}
         </div>
         
         <div className="flex gap-2">
@@ -213,13 +262,18 @@ export const IdeaCard = ({ idea, onUpvote, onCommentAdded }: IdeaCardProps) => {
                 type="submit" 
                 variant="hero" 
                 size="sm" 
-                disabled={isSubmittingComment}
+                disabled={isSubmittingComment || isModeratingComment}
                 className="w-full"
               >
                 {isSubmittingComment ? (
                   <>
                     <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin mr-2" />
                     Adding...
+                  </>
+                ) : isModeratingComment ? (
+                  <>
+                    <Clock className="w-4 h-4 mr-2" />
+                    AI is reviewing...
                   </>
                 ) : (
                   <>

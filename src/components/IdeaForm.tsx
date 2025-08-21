@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Lightbulb, Send, Sparkles } from "lucide-react";
+import { Lightbulb, Send, Sparkles, Clock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -17,6 +17,7 @@ export const IdeaForm = ({ onIdeaSubmitted }: IdeaFormProps) => {
   const [submittedBy, setSubmittedBy] = useState("");
   const [submittedByEmail, setSubmittedByEmail] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isModerating, setIsModerating] = useState(false);
   const { toast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -25,32 +26,69 @@ export const IdeaForm = ({ onIdeaSubmitted }: IdeaFormProps) => {
 
     setIsSubmitting(true);
 
-    const { error } = await supabase
-      .from('ideas')
-      .insert({
-        title: title.trim(),
-        description: description.trim(),
-        submitted_by: submittedBy.trim(),
-        submitted_by_email: submittedByEmail.trim()
+    try {
+      // First, insert the idea with 'needs_review' status
+      const { data: ideaData, error: insertError } = await supabase
+        .from('ideas')
+        .insert({
+          title: title.trim(),
+          description: description.trim(),
+          submitted_by: submittedBy.trim(),
+          submitted_by_email: submittedByEmail.trim(),
+          status: 'needs_review' // Explicitly set status
+        })
+        .select()
+        .single();
+
+      if (insertError) throw insertError;
+
+      // Show moderation message
+      setIsModerating(true);
+      toast({
+        description: "Your idea has been submitted and is being reviewed by AI...",
       });
 
-    if (!error) {
+      // Call the edge function for AI moderation
+      const { data: moderationResult, error: moderationError } = await supabase.functions.invoke('moderate-content', {
+        body: {
+          content: description.trim(),
+          type: 'idea'
+        }
+      });
+
+      if (moderationError) {
+        console.error('Moderation error:', moderationError);
+        // Even if moderation fails, the idea is still submitted and will be reviewed manually
+        toast({
+          description: "Your idea has been submitted and will be reviewed shortly!",
+        });
+      } else {
+        toast({
+          description: moderationResult?.moderation_result === 'approved' 
+            ? "Your idea has been approved and is now live!" 
+            : "Your idea has been submitted and is under review.",
+        });
+      }
+
+      // Reset form
       setTitle("");
       setDescription("");
       setSubmittedBy("");
       setSubmittedByEmail("");
+      
+      // Notify parent component
       onIdeaSubmitted();
-      toast({
-        description: "Your idea has been shared successfully. Thank you for contributing!",
-      });
-    } else {
+
+    } catch (error) {
+      console.error('Error submitting idea:', error);
       toast({
         description: "Failed to submit idea. Please try again.",
         variant: "destructive"
       });
+    } finally {
+      setIsSubmitting(false);
+      setIsModerating(false);
     }
-
-    setIsSubmitting(false);
   };
 
   return (
@@ -127,7 +165,7 @@ export const IdeaForm = ({ onIdeaSubmitted }: IdeaFormProps) => {
 
           <Button 
             type="submit" 
-            disabled={isSubmitting || !title.trim() || !description.trim() || !submittedBy.trim() || !submittedByEmail.trim()}
+            disabled={isSubmitting || isModerating || !title.trim() || !description.trim() || !submittedBy.trim() || !submittedByEmail.trim()}
             variant="hero"
             size="lg"
             className="w-full animate-bounce-in"
@@ -136,6 +174,11 @@ export const IdeaForm = ({ onIdeaSubmitted }: IdeaFormProps) => {
               <>
                 <div className="w-4 h-4 mr-2 animate-spin border-2 border-white border-t-transparent rounded-full" />
                 Sharing your idea...
+              </>
+            ) : isModerating ? (
+              <>
+                <Clock className="w-4 h-4 mr-2" />
+                AI is reviewing your idea...
               </>
             ) : (
               <>

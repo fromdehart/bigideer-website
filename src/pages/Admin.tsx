@@ -2,11 +2,12 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowLeft, Settings, Plus, Edit, Trash2, Users, FileText } from 'lucide-react';
+import { ArrowLeft, Settings, Plus, Edit, Trash2, Users, FileText, MessageCircle } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Link } from 'react-router-dom';
 import { AdminProjectsList } from '@/components/admin/AdminProjectsList';
 import { AdminIdeasList } from '@/components/admin/AdminIdeasList';
+import { AdminCommentsList } from '@/components/admin/AdminCommentsList';
 import { AdminProjectForm } from '@/components/admin/AdminProjectForm';
 import { AdminIdeaForm } from '@/components/admin/AdminIdeaForm';
 
@@ -34,29 +35,23 @@ const Admin = () => {
     );
   }
   
-  if (!user) {
+  if (!user || !isAdmin) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-primary/5 to-accent/10">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold mb-4">Not Authenticated</h1>
-          <p className="text-muted-foreground mb-4">Please sign in to access the admin panel.</p>
-          <Link to="/" className="text-primary hover:underline">
-            Go back home
-          </Link>
-        </div>
-      </div>
-    );
-  }
-  
-  if (!isAdmin) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-primary/5 to-accent/10">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold mb-4">Access Denied</h1>
-          <p className="text-muted-foreground mb-4">You don't have admin privileges.</p>
-          <Link to="/" className="text-primary hover:underline">
-            Go back home
-          </Link>
+        <div className="text-center space-y-6">
+          <div className="bg-gradient-primary p-4 rounded-full w-20 h-20 mx-auto flex items-center justify-center">
+            <Settings className="w-10 h-10 text-white" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold text-foreground mb-2">Access Denied</h1>
+            <p className="text-muted-foreground mb-6">You need admin privileges to access this page.</p>
+            <Button asChild>
+              <Link to="/">
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Back to Home
+              </Link>
+            </Button>
+          </div>
         </div>
       </div>
     );
@@ -82,7 +77,7 @@ const Admin = () => {
               </div>
               <div>
                 <h1 className="text-3xl font-bold text-foreground">Admin Dashboard</h1>
-                <p className="text-muted-foreground">Manage projects and ideas</p>
+                <p className="text-muted-foreground">Manage projects, ideas, and comments</p>
               </div>
             </div>
           </div>
@@ -91,21 +86,19 @@ const Admin = () => {
         {/* Main Content */}
         <Card className="shadow-card">
           <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle>Content Management</CardTitle>
-                <CardDescription>
-                  Add, edit, and manage projects and community ideas
-                </CardDescription>
-              </div>
-            </div>
+            <CardTitle>Content Management</CardTitle>
+            <CardDescription>
+              Manage projects, community ideas, and comments with AI-powered moderation
+            </CardDescription>
           </CardHeader>
           
           <CardContent>
-            <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="grid w-full grid-cols-2">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+              <TabsList className="grid w-full grid-cols-4">
                 <TabsTrigger value="projects">Projects</TabsTrigger>
                 <TabsTrigger value="ideas">Ideas</TabsTrigger>
+                <TabsTrigger value="comments">Comments</TabsTrigger>
+                <TabsTrigger value="users">Users</TabsTrigger>
               </TabsList>
               
               <TabsContent value="projects" className="space-y-6 mt-6">
@@ -174,6 +167,31 @@ const Admin = () => {
                     setShowIdeaForm(true);
                   }}
                 />
+              </TabsContent>
+              
+              <TabsContent value="comments" className="space-y-6 mt-6">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-semibold">Manage Comments</h3>
+                  <div className="text-sm text-muted-foreground">
+                    Review and moderate community comments
+                  </div>
+                </div>
+                
+                <AdminCommentsList />
+              </TabsContent>
+              
+              <TabsContent value="users" className="space-y-6 mt-6">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-lg font-semibold">User Management</h3>
+                  <div className="text-sm text-muted-foreground">
+                    Manage user accounts and permissions
+                  </div>
+                </div>
+                
+                <div className="text-center py-8">
+                  <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                  <p className="text-muted-foreground">User management features coming soon...</p>
+                </div>
               </TabsContent>
             </Tabs>
           </CardContent>

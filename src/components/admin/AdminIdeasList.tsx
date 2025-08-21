@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Edit, Trash2, Heart, MessageCircle } from 'lucide-react';
+import { Edit, Trash2, Heart, MessageCircle, CheckCircle, XCircle, Clock } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -26,6 +26,7 @@ interface Idea {
   upvotes: number;
   created_at: string;
   updated_at: string;
+  status: string;
 }
 
 interface AdminIdeasListProps {
@@ -43,6 +44,7 @@ export const AdminIdeasList = ({ onEdit }: AdminIdeasListProps) => {
       const { data, error } = await supabase
         .from('ideas')
         .select('*')
+        .order('status', { ascending: false }) // Show needs_review first
         .order('upvotes', { ascending: false })
         .order('created_at', { ascending: false });
 
@@ -54,6 +56,7 @@ export const AdminIdeasList = ({ onEdit }: AdminIdeasListProps) => {
         const { data: comments } = await supabase
           .from('comments')
           .select('idea_id')
+          .eq('status', 'approved') // Only count approved comments
           .in('idea_id', data.map(idea => idea.id));
         
         const counts: { [key: string]: number } = {};
@@ -77,6 +80,36 @@ export const AdminIdeasList = ({ onEdit }: AdminIdeasListProps) => {
   useEffect(() => {
     fetchIdeas();
   }, []);
+
+  const handleStatusUpdate = async (ideaId: string, newStatus: 'approved' | 'needs_review') => {
+    try {
+      const { error } = await supabase
+        .from('ideas')
+        .update({ status: newStatus })
+        .eq('id', ideaId);
+
+      if (error) throw error;
+
+      // Update local state
+      setIdeas(prev => prev.map(idea => 
+        idea.id === ideaId 
+          ? { ...idea, status: newStatus }
+          : idea
+      ));
+
+      toast({
+        title: 'Success',
+        description: `Idea ${newStatus === 'approved' ? 'approved' : 'marked for review'} successfully`
+      });
+    } catch (error) {
+      console.error('Error updating idea status:', error);
+      toast({
+        title: 'Error',
+        description: 'Failed to update idea status',
+        variant: 'destructive'
+      });
+    }
+  };
 
   const handleDelete = async (id: string) => {
     try {
@@ -115,112 +148,145 @@ export const AdminIdeasList = ({ onEdit }: AdminIdeasListProps) => {
     }
   };
 
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case 'approved':
+        return (
+          <Badge variant="default" className="bg-green-100 text-green-800 border-green-200">
+            <CheckCircle className="w-3 h-3 mr-1" />
+            Approved
+          </Badge>
+        );
+      case 'needs_review':
+        return (
+          <Badge variant="outline" className="bg-yellow-100 text-yellow-800 border-yellow-200">
+            <Clock className="w-3 h-3 mr-1" />
+            Needs Review
+          </Badge>
+        );
+      default:
+        return (
+          <Badge variant="secondary">
+            {status}
+          </Badge>
+        );
+    }
+  };
+
   if (loading) {
     return (
-      <div className="space-y-4">
-        {[...Array(3)].map((_, i) => (
-          <Card key={i} className="animate-pulse">
-            <CardHeader>
-              <div className="h-4 bg-muted rounded w-3/4"></div>
-              <div className="h-3 bg-muted rounded w-1/2"></div>
-            </CardHeader>
-            <CardContent>
-              <div className="h-3 bg-muted rounded mb-2"></div>
-              <div className="h-3 bg-muted rounded w-2/3"></div>
-            </CardContent>
-          </Card>
-        ))}
+      <div className="flex items-center justify-center py-8">
+        <div className="text-center space-y-4">
+          <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <p className="text-muted-foreground">Loading ideas...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (ideas.length === 0) {
+    return (
+      <div className="text-center py-8">
+        <p className="text-muted-foreground">No ideas found.</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      {ideas.length === 0 ? (
-        <Card>
-          <CardContent className="text-center py-8">
-            <p className="text-muted-foreground">No ideas found. The community hasn't shared any ideas yet!</p>
-          </CardContent>
-        </Card>
-      ) : (
-        ideas.map((idea) => (
-          <Card key={idea.id} className="shadow-card">
-            <CardHeader>
-              <div className="flex items-start justify-between">
-                <div className="space-y-2 flex-1">
-                  <CardTitle className="line-clamp-1">{idea.title}</CardTitle>
-                  <CardDescription className="line-clamp-2">
-                    {idea.description}
-                  </CardDescription>
-                  <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                    <span>By {idea.submitted_by}</span>
-                    {idea.submitted_by_email && (
-                      <span>({idea.submitted_by_email})</span>
-                    )}
-                    <span>•</span>
-                    <span>{new Date(idea.created_at).toLocaleDateString()}</span>
-                  </div>
-                </div>
-              </div>
-            </CardHeader>
-            
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-2">
-                    <Heart className="w-4 h-4 text-success" />
-                    <span className="text-sm font-medium">{idea.upvotes}</span>
-                    <span className="text-sm text-muted-foreground">upvotes</span>
-                  </div>
-                  
-                  <div className="flex items-center gap-2">
-                    <MessageCircle className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-sm font-medium">{commentCounts[idea.id] || 0}</span>
-                    <span className="text-sm text-muted-foreground">comments</span>
-                  </div>
+      {ideas.map((idea) => (
+        <Card key={idea.id} className="shadow-sm">
+          <CardContent className="p-4">
+            <div className="flex items-start justify-between">
+              <div className="flex-1 space-y-2">
+                <div className="flex items-center gap-2">
+                  <h4 className="font-semibold text-lg">{idea.title}</h4>
+                  {getStatusBadge(idea.status)}
                 </div>
                 
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onEdit(idea)}
-                  >
-                    <Edit className="w-4 h-4 mr-1" />
-                    Edit
-                  </Button>
-                  
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="outline" size="sm">
-                        <Trash2 className="w-4 h-4 mr-1" />
-                        Delete
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          This will permanently delete the idea "{idea.title}" and all its comments and votes. This action cannot be undone.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction 
-                          onClick={() => handleDelete(idea.id)}
-                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                        >
-                          Delete
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
+                <p className="text-muted-foreground text-sm line-clamp-2">
+                  {idea.description}
+                </p>
+                
+                <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                  <span>by {idea.submitted_by}</span>
+                  <span>•</span>
+                  <span>{new Date(idea.created_at).toLocaleDateString()}</span>
+                  <span>•</span>
+                  <div className="flex items-center gap-1">
+                    <Heart className="w-4 h-4" />
+                    {idea.upvotes}
+                  </div>
+                  <span>•</span>
+                  <div className="flex items-center gap-1">
+                    <MessageCircle className="w-4 h-4" />
+                    {commentCounts[idea.id] || 0}
+                  </div>
                 </div>
               </div>
-            </CardContent>
-          </Card>
-        ))
-      )}
+              
+              <div className="flex items-center gap-2 ml-4">
+                {idea.status === 'needs_review' && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleStatusUpdate(idea.id, 'approved')}
+                    className="text-green-600 border-green-200 hover:bg-green-50"
+                  >
+                    <CheckCircle className="w-4 h-4 mr-1" />
+                    Approve
+                  </Button>
+                )}
+                
+                {idea.status === 'approved' && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => handleStatusUpdate(idea.id, 'needs_review')}
+                    className="text-yellow-600 border-yellow-200 hover:bg-yellow-50"
+                  >
+                    <Clock className="w-4 h-4 mr-1" />
+                    Mark for Review
+                  </Button>
+                )}
+                
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => onEdit(idea)}
+                >
+                  <Edit className="w-4 h-4" />
+                </Button>
+                
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button size="sm" variant="outline" className="text-red-600 border-red-200 hover:bg-red-50">
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Delete Idea</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Are you sure you want to delete this idea? This action cannot be undone and will also delete all associated comments and votes.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={() => handleDelete(idea.id)}
+                        className="bg-red-600 hover:bg-red-700"
+                      >
+                        Delete
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
     </div>
   );
 };

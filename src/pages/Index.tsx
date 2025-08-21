@@ -45,10 +45,10 @@ const Index = () => {
   const fetchData = async () => {
     setLoading(true);
     
-    // Fetch projects and ideas in parallel
+    // Fetch projects and approved ideas in parallel
     const [projectsResult, ideasResult] = await Promise.all([
       supabase.from('projects').select('*').order('featured', { ascending: false }).order('created_at', { ascending: false }),
-      supabase.from('ideas').select('*').order('upvotes', { ascending: false }).order('created_at', { ascending: false })
+      supabase.from('ideas').select('*').eq('status', 'approved').order('upvotes', { ascending: false }).order('created_at', { ascending: false })
     ]);
 
     if (projectsResult.data) {
