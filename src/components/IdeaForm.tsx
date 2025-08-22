@@ -56,6 +56,8 @@ export const IdeaForm = ({ onIdeaSubmitted }: IdeaFormProps) => {
         }
       });
 
+      console.log('🔍 Moderation response:', { moderationResult, moderationError });
+
       if (moderationError) {
         console.error('Moderation error:', moderationError);
         // Even if moderation fails, the idea is still submitted and will be reviewed manually
@@ -63,6 +65,7 @@ export const IdeaForm = ({ onIdeaSubmitted }: IdeaFormProps) => {
           description: "Your idea has been submitted and will be reviewed shortly!",
         });
       } else {
+        console.log('✅ Moderation successful:', moderationResult);
         toast({
           description: moderationResult?.moderation_result === 'approved' 
             ? "Your idea has been approved and is now live!" 

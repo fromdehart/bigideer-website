@@ -128,6 +128,8 @@ export const IdeaCard = ({ idea, onUpvote, onCommentAdded }: IdeaCardProps) => {
         }
       });
 
+      console.log('🔍 Comment moderation response:', { moderationResult, moderationError });
+
       if (moderationError) {
         console.error('Moderation error:', moderationError);
         // Even if moderation fails, the comment is still submitted and will be reviewed manually
@@ -135,6 +137,7 @@ export const IdeaCard = ({ idea, onUpvote, onCommentAdded }: IdeaCardProps) => {
           description: "Your comment has been submitted and will be reviewed shortly!",
         });
       } else {
+        console.log('✅ Comment moderation successful:', moderationResult);
         toast({
           description: moderationResult?.moderation_result === 'approved' 
             ? "Your comment has been approved and is now visible!" 
