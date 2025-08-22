@@ -57,6 +57,22 @@ export default {
 					DEFAULT: 'hsl(var(--card))',
 					foreground: 'hsl(var(--card-foreground))'
 				},
+				js: {
+					primary: 'hsl(var(--js-primary))',
+					secondary: 'hsl(var(--js-secondary))'
+				},
+				react: {
+					primary: 'hsl(var(--react-primary))',
+					secondary: 'hsl(var(--react-secondary))'
+				},
+				angular: {
+					primary: 'hsl(var(--angular-primary))',
+					secondary: 'hsl(var(--angular-secondary))'
+				},
+				vue: {
+					primary: 'hsl(var(--vue-primary))',
+					secondary: 'hsl(var(--vue-secondary))'
+				},
 				sidebar: {
 					DEFAULT: 'hsl(var(--sidebar-background))',
 					foreground: 'hsl(var(--sidebar-foreground))',
@@ -68,11 +84,19 @@ export default {
 					ring: 'hsl(var(--sidebar-ring))'
 				}
 			},
+			fontFamily: {
+				'serif': ['Crimson Text', 'Georgia', 'serif'],
+				'sans': ['Inter', 'system-ui', 'sans-serif']
+			},
 			backgroundImage: {
 				'gradient-primary': 'var(--gradient-primary)',
 				'gradient-accent': 'var(--gradient-accent)',
 				'gradient-hero': 'var(--gradient-hero)',
-				'gradient-card': 'var(--gradient-card)'
+				'gradient-card': 'var(--gradient-card)',
+				'gradient-js': 'var(--gradient-js)',
+				'gradient-react': 'var(--gradient-react)',
+				'gradient-angular': 'var(--gradient-angular)',
+				'gradient-vue': 'var(--gradient-vue)'
 			},
 			boxShadow: {
 				'magical': 'var(--shadow-magical)',
@@ -126,6 +150,19 @@ export default {
 						transform: 'translateY(-6px)'
 					}
 				},
+				'flashcard-flip': {
+					'0%': {
+						transform: 'perspective(1000px) rotateY(-15deg) translateY(20px)',
+						opacity: '0'
+					},
+					'50%': {
+						transform: 'perspective(1000px) rotateY(0deg) translateY(-5px)'
+					},
+					'100%': {
+						transform: 'perspective(1000px) rotateY(0deg) translateY(0px)',
+						opacity: '1'
+					}
+				},
 				'slide-up': {
 					'0%': {
 						transform: 'translateY(20px)',
@@ -142,7 +179,7 @@ export default {
 				'accordion-up': 'accordion-up 0.2s ease-out',
 				'bounce-in': 'bounce-in 0.6s ease-out',
 				'float': 'float 3s ease-in-out infinite',
-				
+				'flashcard-flip': 'flashcard-flip 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards',
 				'slide-up': 'slide-up 0.4s ease-out'
 			}
 		}

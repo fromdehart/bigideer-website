@@ -29,6 +29,7 @@ interface Idea {
   upvotes: number;
   created_at: string;
   updated_at: string;
+  status: string;
 }
 
 const Index = () => {
@@ -45,21 +46,24 @@ const Index = () => {
   const fetchData = async () => {
     setLoading(true);
     
-    // Fetch projects and approved ideas in parallel
-    const [projectsResult, ideasResult] = await Promise.all([
-      supabase.from('projects').select('*').order('featured', { ascending: false }).order('created_at', { ascending: false }),
-      supabase.from('ideas').select('*').eq('status', 'approved').order('upvotes', { ascending: false }).order('created_at', { ascending: false })
-    ]);
+    try {
+      const projectsQuery = supabase.from('projects').select('*').order('featured', { ascending: false });
+      const ideasQuery = supabase.from('ideas').select('*').eq('status', 'approved').order('upvotes', { ascending: false });
+      
+      const [projectsResult, ideasResult] = await Promise.all([projectsQuery, ideasQuery]);
 
-    if (projectsResult.data) {
-      setProjects(projectsResult.data);
+      if (projectsResult.data) {
+        setProjects(projectsResult.data as any);
+      }
+
+      if (ideasResult.data) {
+        setIdeas(ideasResult.data as any);
+      }
+    } catch (error) {
+      console.error('Error fetching data:', error);
+    } finally {
+      setLoading(false);
     }
-
-    if (ideasResult.data) {
-      setIdeas(ideasResult.data);
-    }
-
-    setLoading(false);
   };
 
   const handleUpvote = async (ideaId: string) => {
