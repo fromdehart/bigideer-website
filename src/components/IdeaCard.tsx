@@ -15,7 +15,7 @@ interface Idea {
   submitted_by: string;
   upvotes: number;
   created_at: string;
-  status?: string;
+  status: string;
 }
 
 interface Comment {
@@ -23,7 +23,7 @@ interface Comment {
   author_name: string;
   content: string;
   created_at: string;
-  status?: string;
+  status: string;
 }
 
 interface IdeaCardProps {
@@ -45,15 +45,19 @@ export const IdeaCard = ({ idea, onUpvote, onCommentAdded }: IdeaCardProps) => {
 
   const fetchComments = async () => {
     if (comments.length === 0) {
-      const { data, error } = await supabase
-        .from('comments')
-        .select('*')
-        .eq('idea_id', idea.id)
-        .eq('status', 'approved') // Only fetch approved comments
-        .order('created_at', { ascending: true });
-
-      if (data && !error) {
-        setComments(data);
+        try {
+          const result = await supabase
+            .from('comments')
+            .select('*')
+            .eq('idea_id', idea.id)
+            .eq('status', 'approved')
+            .order('created_at', { ascending: true });
+        
+        if (result.data) {
+          setComments(result.data as any);
+        }
+      } catch (error) {
+        console.error('Error fetching comments:', error);
       }
     }
   };
@@ -178,9 +182,13 @@ export const IdeaCard = ({ idea, onUpvote, onCommentAdded }: IdeaCardProps) => {
   };
 
   return (
-    <Card className="group relative overflow-hidden bg-gradient-card shadow-card hover:shadow-magical transition-all duration-300 hover:-translate-y-1">
-      <CardContent className="p-6">
-        <h3 className="text-xl font-bold text-card-foreground mb-2 group-hover:text-primary transition-colors">
+    <Card className="group relative overflow-hidden bg-gradient-card shadow-card hover:shadow-magical transition-all duration-500 hover:-translate-y-2 flashcard-hover animate-flashcard-flip border-2 border-primary/20">
+      <CardContent className="p-8">
+        <div className="absolute top-4 right-4">
+          <div className="w-3 h-3 rounded-full bg-primary animate-pulse"></div>
+        </div>
+        
+        <h3 className="font-serif text-2xl font-bold text-card-foreground mb-4 group-hover:text-primary transition-colors leading-tight">
           {idea.title}
         </h3>
         

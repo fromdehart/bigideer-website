@@ -41,26 +41,31 @@ export const AdminIdeasList = ({ onEdit }: AdminIdeasListProps) => {
 
   const fetchIdeas = async () => {
     try {
-      const { data, error } = await supabase
+      const response = await supabase
         .from('ideas')
         .select('*')
         .order('status', { ascending: false }) // Show needs_review first
         .order('upvotes', { ascending: false })
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
-      setIdeas(data || []);
+      if (response.error) throw response.error;
+      if (response.data) {
+        setIdeas(response.data.map((idea: any) => ({ 
+          ...idea, 
+          status: idea.status || 'needs_review' 
+        })));
+      }
       
       // Fetch comment counts for each idea
-      if (data && data.length > 0) {
-        const { data: comments } = await supabase
+      if (response.data && response.data.length > 0) {
+        const commentsResponse = await supabase
           .from('comments')
           .select('idea_id')
           .eq('status', 'approved') // Only count approved comments
-          .in('idea_id', data.map(idea => idea.id));
+          .in('idea_id', response.data.map((idea: any) => idea.id));
         
         const counts: { [key: string]: number } = {};
-        comments?.forEach(comment => {
+        commentsResponse.data?.forEach((comment: any) => {
           counts[comment.idea_id] = (counts[comment.idea_id] || 0) + 1;
         });
         setCommentCounts(counts);
@@ -85,7 +90,7 @@ export const AdminIdeasList = ({ onEdit }: AdminIdeasListProps) => {
     try {
       const { error } = await supabase
         .from('ideas')
-        .update({ status: newStatus })
+        .update({ status: newStatus } as any)
         .eq('id', ideaId);
 
       if (error) throw error;

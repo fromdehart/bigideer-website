@@ -49,7 +49,12 @@ export const AdminCommentsList = ({}: AdminCommentsListProps) => {
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setComments(data || []);
+      if (data) {
+        setComments(data.map(comment => ({ 
+          ...comment, 
+          status: (comment as any).status || 'needs_review' 
+        })));
+      }
       
       // Fetch idea titles for each comment
       if (data && data.length > 0) {
@@ -85,7 +90,7 @@ export const AdminCommentsList = ({}: AdminCommentsListProps) => {
     try {
       const { error } = await supabase
         .from('comments')
-        .update({ status: newStatus })
+        .update({ status: newStatus } as any)
         .eq('id', commentId);
 
       if (error) throw error;
