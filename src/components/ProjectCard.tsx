@@ -81,7 +81,7 @@ export const ProjectCard = ({ project }: ProjectCardProps) => {
                 onPlay={handleVideoPlay}
                 onPause={handleVideoPause}
                 className="w-full h-full object-cover"
-                poster={project.image_url} // Use image as video poster
+                poster={project.image_url || undefined} // Use image as video poster
               >
                 Your browser does not support the video tag.
               </video>
@@ -146,7 +146,7 @@ export const ProjectCard = ({ project }: ProjectCardProps) => {
         </div>
         
         <div className="flex flex-wrap gap-2 mb-4">
-          {project.tags.map((tag) => (
+          {project.tags && project.tags.length > 0 && project.tags.map((tag) => (
             <Badge key={tag} variant="secondary" className="text-xs">
               {tag}
             </Badge>

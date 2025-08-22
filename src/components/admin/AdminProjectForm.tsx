@@ -87,7 +87,7 @@ export const AdminProjectForm = ({ project, onSubmit, onCancel }: AdminProjectFo
     try {
       const fileExt = file.name.split('.').pop();
       const fileName = `${Date.now()}.${fileExt}`;
-      const filePath = `project-media/${fileName}`;
+      const filePath = fileName; // Remove the project-media/ prefix
 
       // Upload to Supabase Storage
       const { error: uploadError } = await supabase.storage
@@ -155,7 +155,7 @@ export const AdminProjectForm = ({ project, onSubmit, onCancel }: AdminProjectFo
     try {
       const projectData = {
         ...formData,
-        tags: formData.tags.length > 0 ? formData.tags : null
+        tags: formData.tags.length > 0 ? formData.tags : []
       };
 
       if (project) {
