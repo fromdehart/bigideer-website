@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -6,7 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
-import { X, Plus } from 'lucide-react';
+import { X, Plus, Upload, Image, Video, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
@@ -15,6 +15,8 @@ interface Project {
   title: string;
   description: string;
   image_url?: string;
+  video_url?: string;
+  media_type?: 'image' | 'video';
   demo_url?: string;
   github_url?: string;
   tags: string[];
@@ -34,6 +36,8 @@ export const AdminProjectForm = ({ project, onSubmit, onCancel }: AdminProjectFo
     title: '',
     description: '',
     image_url: '',
+    video_url: '',
+    media_type: 'image' as 'image' | 'video',
     demo_url: '',
     github_url: '',
     tags: [] as string[],
@@ -41,6 +45,9 @@ export const AdminProjectForm = ({ project, onSubmit, onCancel }: AdminProjectFo
   });
   const [newTag, setNewTag] = useState('');
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -49,6 +56,8 @@ export const AdminProjectForm = ({ project, onSubmit, onCancel }: AdminProjectFo
         title: project.title,
         description: project.description,
         image_url: project.image_url || '',
+        video_url: project.video_url || '',
+        media_type: project.media_type || 'image',
         demo_url: project.demo_url || '',
         github_url: project.github_url || '',
         tags: project.tags || [],
@@ -56,6 +65,88 @@ export const AdminProjectForm = ({ project, onSubmit, onCancel }: AdminProjectFo
       });
     }
   }, [project]);
+
+  const handleFileUpload = async (file: File) => {
+    if (!file) return;
+
+    const fileSize = file.size / (1024 * 1024); // MB
+    const maxSize = file.type.startsWith('video/') ? 100 : 10; // 100MB for videos, 10MB for images
+
+    if (fileSize > maxSize) {
+      toast({
+        title: 'File too large',
+        description: `Maximum file size is ${maxSize}MB`,
+        variant: 'destructive'
+      });
+      return;
+    }
+
+    setUploading(true);
+    setUploadProgress(0);
+
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${Date.now()}.${fileExt}`;
+      const filePath = `project-media/${fileName}`;
+
+      // Upload to Supabase Storage
+      const { error: uploadError } = await supabase.storage
+        .from('project-media')
+        .upload(filePath, file, {
+          cacheControl: '3600',
+          upsert: false
+        });
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('project-media')
+        .getPublicUrl(filePath);
+
+      // Update form data
+      if (file.type.startsWith('video/')) {
+        setFormData(prev => ({
+          ...prev,
+          video_url: publicUrl,
+          media_type: 'video',
+          image_url: '' // Clear image if video is uploaded
+        }));
+      } else {
+        setFormData(prev => ({
+          ...prev,
+          image_url: publicUrl,
+          media_type: 'image',
+          video_url: '' // Clear video if image is uploaded
+        }));
+      }
+
+      toast({
+        title: 'Upload successful',
+        description: 'File uploaded successfully!'
+      });
+
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast({
+        title: 'Upload failed',
+        description: 'Failed to upload file. Please try again.',
+        variant: 'destructive'
+      });
+    } finally {
+      setUploading(false);
+      setUploadProgress(0);
+    }
+  };
+
+  const removeMedia = () => {
+    setFormData(prev => ({
+      ...prev,
+      image_url: '',
+      video_url: '',
+      media_type: 'image'
+    }));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -146,17 +237,83 @@ export const AdminProjectForm = ({ project, onSubmit, onCancel }: AdminProjectFo
             </div>
             
             <div className="space-y-2">
-              <Label htmlFor="image_url">Image URL</Label>
-              <Input
-                id="image_url"
-                type="url"
-                value={formData.image_url}
-                onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
-                placeholder="https://example.com/image.jpg"
-                className="focus-ring"
-              />
+              <Label>Media Upload</Label>
+              <div className="space-y-3">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*,video/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleFileUpload(file);
+                  }}
+                  className="hidden"
+                />
+                
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploading}
+                  className="w-full"
+                >
+                  <Upload className="w-4 h-4 mr-2" />
+                  {uploading ? 'Uploading...' : 'Choose File'}
+                </Button>
+                
+                {uploading && (
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div 
+                      className="bg-primary h-2 rounded-full transition-all duration-300"
+                      style={{ width: `${uploadProgress}%` }}
+                    ></div>
+                  </div>
+                )}
+                
+                <p className="text-xs text-muted-foreground">
+                  Supports images (JPG, PNG, GIF) and videos (MP4, WebM). Max: 10MB for images, 100MB for videos.
+                </p>
+              </div>
             </div>
           </div>
+
+          {/* Media Preview */}
+          {(formData.image_url || formData.video_url) && (
+            <div className="space-y-2">
+              <Label>Media Preview</Label>
+              <div className="relative">
+                {formData.media_type === 'video' && formData.video_url ? (
+                  <div className="aspect-video w-full max-w-md rounded-lg overflow-hidden bg-gray-100">
+                    <video 
+                      src={formData.video_url} 
+                      controls 
+                      className="w-full h-full object-cover"
+                    >
+                      Your browser does not support the video tag.
+                    </video>
+                  </div>
+                ) : formData.image_url ? (
+                  <div className="aspect-video w-full max-w-md rounded-lg overflow-hidden bg-gray-100">
+                    <img 
+                      src={formData.image_url} 
+                      alt="Project preview"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                ) : null}
+                
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={removeMedia}
+                  className="absolute top-2 right-2 bg-white/80 hover:bg-white"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+          )}
           
           <div className="space-y-2">
             <Label htmlFor="description">Description *</Label>
@@ -238,7 +395,7 @@ export const AdminProjectForm = ({ project, onSubmit, onCancel }: AdminProjectFo
           </div>
           
           <div className="flex gap-3 pt-4">
-            <Button type="submit" disabled={loading}>
+            <Button type="submit" disabled={loading || uploading}>
               {loading ? 'Saving...' : (project ? 'Update Project' : 'Create Project')}
             </Button>
             <Button type="button" variant="outline" onClick={onCancel}>

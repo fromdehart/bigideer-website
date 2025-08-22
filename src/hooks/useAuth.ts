@@ -169,6 +169,97 @@ export const useAuth = () => {
     }
   };
 
+  const signInWithMagicLink = async (email: string) => {
+    setLoading(true);
+    try {
+      const redirectUrl = `${window.location.origin}/`;
+      
+      const { error } = await supabase.auth.signInWithOtp({
+        email,
+        options: {
+          emailRedirectTo: redirectUrl
+        }
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Check your email",
+        description: "We've sent you a magic link to sign in. Check your inbox and click the link!"
+      });
+      
+      return { error: null };
+    } catch (error) {
+      const authError = error as AuthError;
+      toast({
+        title: "Magic link failed",
+        description: authError.message,
+        variant: "destructive"
+      });
+      return { error: authError };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resetPassword = async (email: string) => {
+    setLoading(true);
+    try {
+      const redirectUrl = `${window.location.origin}/auth?tab=reset-password`;
+      
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: redirectUrl
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Check your email",
+        description: "We've sent you a password reset link. Check your inbox and click the link!"
+      });
+      
+      return { error: null };
+    } catch (error) {
+      const authError = error as AuthError;
+      toast({
+        title: "Password reset failed",
+        description: authError.message,
+        variant: "destructive"
+      });
+      return { error: authError };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updatePassword = async (newPassword: string) => {
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword
+      });
+
+      if (error) throw error;
+
+      toast({
+        title: "Password updated",
+        description: "Your password has been successfully updated."
+      });
+      
+      return { error: null };
+    } catch (error) {
+      const authError = error as AuthError;
+      toast({
+        title: "Password update failed",
+        description: authError.message,
+        variant: "destructive"
+      });
+      return { error: authError };
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const signOut = async () => {
     try {
       const { error } = await supabase.auth.signOut();
@@ -197,6 +288,9 @@ export const useAuth = () => {
     loading,
     signUp,
     signIn,
+    signInWithMagicLink,
+    resetPassword,
+    updatePassword,
     signOut
   };
 };

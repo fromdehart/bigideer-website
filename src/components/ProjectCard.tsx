@@ -1,7 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ExternalLink, Github, Sparkles, ChevronDown, ChevronUp } from "lucide-react";
+import { ExternalLink, Github, Sparkles, ChevronDown, ChevronUp, Play, Image, Video } from "lucide-react";
 import { useState } from "react";
 
 interface Project {
@@ -9,6 +9,8 @@ interface Project {
   title: string;
   description: string;
   image_url?: string;
+  video_url?: string;
+  media_type?: 'image' | 'video';
   demo_url?: string;
   github_url?: string;
   tags: string[];
@@ -21,16 +23,20 @@ interface ProjectCardProps {
 
 export const ProjectCard = ({ project }: ProjectCardProps) => {
   const [showFullDescription, setShowFullDescription] = useState(false);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const descriptionLength = project.description.length;
-  const shouldShowToggle = descriptionLength > 100; // Show toggle if description is longer than 100 characters
+  const shouldShowToggle = descriptionLength > 100;
   
   const toggleDescription = () => {
     setShowFullDescription(!showFullDescription);
   };
 
   const handleCardClick = (e: React.MouseEvent) => {
-    // Don't trigger card click if clicking on buttons or toggle
-    if ((e.target as HTMLElement).closest('button') || (e.target as HTMLElement).closest('a')) {
+    // Don't trigger card click if clicking on buttons, toggle, or media
+    if ((e.target as HTMLElement).closest('button') || 
+        (e.target as HTMLElement).closest('a') || 
+        (e.target as HTMLElement).closest('video') ||
+        (e.target as HTMLElement).closest('img')) {
       return;
     }
     
@@ -38,6 +44,14 @@ export const ProjectCard = ({ project }: ProjectCardProps) => {
     if (project.demo_url) {
       window.open(project.demo_url, '_blank', 'noopener,noreferrer');
     }
+  };
+
+  const handleVideoPlay = () => {
+    setIsVideoPlaying(true);
+  };
+
+  const handleVideoPause = () => {
+    setIsVideoPlaying(false);
   };
 
   return (
@@ -56,13 +70,43 @@ export const ProjectCard = ({ project }: ProjectCardProps) => {
         </div>
       )}
       
-      {project.image_url && (
-        <div className="aspect-video w-full overflow-hidden">
-          <img 
-            src={project.image_url} 
-            alt={project.title}
-            className="w-full h-full object-cover transition-transform duration-500"
-          />
+      {/* Media Display */}
+      {(project.image_url || project.video_url) && (
+        <div className="aspect-video w-full overflow-hidden relative">
+          {project.media_type === 'video' && project.video_url ? (
+            <div className="relative w-full h-full">
+              <video 
+                src={project.video_url} 
+                controls
+                onPlay={handleVideoPlay}
+                onPause={handleVideoPause}
+                className="w-full h-full object-cover"
+                poster={project.image_url} // Use image as video poster
+              >
+                Your browser does not support the video tag.
+              </video>
+              {!isVideoPlaying && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                  <div className="bg-white/90 rounded-full p-3">
+                    <Video className="w-6 h-6 text-gray-700" />
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : project.image_url ? (
+            <div className="relative w-full h-full">
+              <img 
+                src={project.image_url} 
+                alt={project.title}
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="bg-white/90 rounded-full p-3">
+                  <Image className="w-6 h-6 text-gray-700" />
+                </div>
+              </div>
+            </div>
+          ) : null}
         </div>
       )}
       

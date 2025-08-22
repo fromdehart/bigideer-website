@@ -1,15 +1,18 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Sparkles, LogIn, UserPlus, ArrowLeft } from 'lucide-react';
+import { Sparkles, LogIn, UserPlus, ArrowLeft, Mail, Lock, Key } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Link } from 'react-router-dom';
 
 const Auth = () => {
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState('signin');
+  
   const [signUpData, setSignUpData] = useState({
     email: '',
     password: '',
@@ -22,14 +25,33 @@ const Auth = () => {
     password: ''
   });
 
-  const { signUp, signIn, loading, user } = useAuth();
+  const [magicLinkEmail, setMagicLinkEmail] = useState('');
+  const [resetEmail, setResetEmail] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+
+  const { 
+    signUp, 
+    signIn, 
+    signInWithMagicLink, 
+    resetPassword, 
+    updatePassword, 
+    loading, 
+    user 
+  } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
     if (user) {
       navigate('/');
     }
-  }, [user, navigate]);
+    
+    // Check if we're coming from a password reset
+    const tab = searchParams.get('tab');
+    if (tab === 'reset-password') {
+      setActiveTab('reset-password');
+    }
+  }, [user, navigate, searchParams]);
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,6 +66,26 @@ const Auth = () => {
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     await signIn(signInData.email, signInData.password);
+  };
+
+  const handleMagicLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await signInWithMagicLink(magicLinkEmail);
+  };
+
+  const handlePasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await resetPassword(resetEmail);
+  };
+
+  const handlePasswordUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (newPassword !== confirmNewPassword) {
+      return;
+    }
+    
+    await updatePassword(newPassword);
   };
 
   return (
@@ -81,15 +123,23 @@ const Auth = () => {
           </CardHeader>
           
           <CardContent>
-            <Tabs defaultValue="signin" className="w-full">
-              <TabsList className="grid w-full grid-cols-2">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+              <TabsList className="grid w-full grid-cols-4">
                 <TabsTrigger value="signin" className="flex items-center gap-2">
                   <LogIn className="w-4 h-4" />
                   Sign In
                 </TabsTrigger>
+                <TabsTrigger value="magic" className="flex items-center gap-2">
+                  <Mail className="w-4 h-4" />
+                  Magic Link
+                </TabsTrigger>
                 <TabsTrigger value="signup" className="flex items-center gap-2">
                   <UserPlus className="w-4 h-4" />
                   Sign Up
+                </TabsTrigger>
+                <TabsTrigger value="reset" className="flex items-center gap-2">
+                  <Key className="w-4 h-4" />
+                  Reset
                 </TabsTrigger>
               </TabsList>
               
@@ -127,6 +177,36 @@ const Auth = () => {
                   >
                     {loading ? 'Signing In...' : 'Sign In'}
                   </Button>
+                </form>
+              </TabsContent>
+
+              <TabsContent value="magic" className="space-y-4 mt-6">
+                <form onSubmit={handleMagicLink} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="magic-email">Email</Label>
+                    <Input
+                      id="magic-email"
+                      type="email"
+                      value={magicLinkEmail}
+                      onChange={(e) => setMagicLinkEmail(e.target.value)}
+                      placeholder="Enter your email address"
+                      required
+                      className="focus-ring"
+                    />
+                  </div>
+                  
+                  <Button 
+                    type="submit" 
+                    className="w-full"
+                    disabled={loading}
+                    variant="outline"
+                  >
+                    {loading ? 'Sending...' : 'Send Magic Link'}
+                  </Button>
+                  
+                  <p className="text-xs text-muted-foreground text-center">
+                    We'll send you a secure link to sign in without a password
+                  </p>
                 </form>
               </TabsContent>
               
@@ -193,6 +273,81 @@ const Auth = () => {
                     {loading ? 'Creating Account...' : 'Create Account'}
                   </Button>
                 </form>
+              </TabsContent>
+
+              <TabsContent value="reset" className="space-y-4 mt-6">
+                <form onSubmit={handlePasswordReset} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="reset-email">Email</Label>
+                    <Input
+                      id="reset-email"
+                      type="email"
+                      value={resetEmail}
+                      onChange={(e) => setResetEmail(e.target.value)}
+                      placeholder="Enter your email address"
+                      required
+                      className="focus-ring"
+                    />
+                  </div>
+                  
+                  <Button 
+                    type="submit" 
+                    className="w-full"
+                    disabled={loading}
+                    variant="outline"
+                  >
+                    {loading ? 'Sending...' : 'Send Reset Link'}
+                  </Button>
+                  
+                  <p className="text-xs text-muted-foreground text-center">
+                    We'll send you a secure link to reset your password
+                  </p>
+                </form>
+
+                {activeTab === 'reset-password' && (
+                  <div className="pt-4 border-t">
+                    <form onSubmit={handlePasswordUpdate} className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="new-password">New Password</Label>
+                        <Input
+                          id="new-password"
+                          type="password"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          placeholder="Enter your new password"
+                          required
+                          className="focus-ring"
+                        />
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <Label htmlFor="confirm-new-password">Confirm New Password</Label>
+                        <Input
+                          id="confirm-new-password"
+                          type="password"
+                          value={confirmNewPassword}
+                          onChange={(e) => setConfirmNewPassword(e.target.value)}
+                          placeholder="Confirm your new password"
+                          required
+                          className="focus-ring"
+                        />
+                      </div>
+                      
+                      {newPassword !== confirmNewPassword && confirmNewPassword && (
+                        <p className="text-sm text-destructive">Passwords do not match</p>
+                      )}
+                      
+                      <Button 
+                        type="submit" 
+                        className="w-full"
+                        disabled={loading || newPassword !== confirmNewPassword}
+                        variant="default"
+                      >
+                        {loading ? 'Updating...' : 'Update Password'}
+                      </Button>
+                    </form>
+                  </div>
+                )}
               </TabsContent>
             </Tabs>
           </CardContent>

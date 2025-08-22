@@ -76,7 +76,25 @@ async function moderateContent(content: string): Promise<'approved' | 'needs_rev
         messages: [
           {
             role: 'system',
-            content: 'You are a content moderator. Review the following content for inappropriate language, spam, or gibberish. Respond with ONLY "approved" or "needs_review".'
+            content: `You are a content moderator for a creative ideas platform. Your job is to identify content that should NOT be displayed publicly.
+
+APPROVE content that is:
+- Creative, innovative, or helpful ideas
+- Educational content
+- Appropriate for all audiences
+- Clear and understandable
+- Not spam or promotional
+
+ONLY mark as "needs_review" if the content contains:
+- Hate speech, violence, or adult content
+- Spam, scams, or excessive promotional material
+- Gibberish, random characters, or completely unintelligible text
+- Personal attacks or harassment
+- Illegal activities
+
+For ideas and comments, be PERMISSIVE - approve anything that seems legitimate and creative. Only reject obvious violations.
+
+Respond with ONLY "approved" or "needs_review".`
           },
           {
             role: 'user',
