@@ -36,7 +36,10 @@ export const ProjectCard = ({ project }: ProjectCardProps) => {
     if ((e.target as HTMLElement).closest('button') || 
         (e.target as HTMLElement).closest('a') || 
         (e.target as HTMLElement).closest('video') ||
-        (e.target as HTMLElement).closest('img')) {
+        (e.target as HTMLElement).closest('img') ||
+        (e.target as HTMLElement).closest('input') ||
+        (e.target as HTMLElement).closest('select') ||
+        (e.target as HTMLElement).closest('textarea')) {
       return;
     }
     
@@ -52,6 +55,28 @@ export const ProjectCard = ({ project }: ProjectCardProps) => {
 
   const handleVideoPause = () => {
     setIsVideoPlaying(false);
+  };
+
+  const handleVideoClick = (e: React.MouseEvent) => {
+    e.stopPropagation(); // Prevent card click from triggering
+    const video = e.currentTarget as HTMLVideoElement;
+    if (video.paused) {
+      video.play();
+    } else {
+      video.pause();
+    }
+  };
+
+  const handleVideoLoadStart = () => {
+    setIsVideoPlaying(false);
+  };
+
+  const handleVideoEnded = () => {
+    setIsVideoPlaying(false);
+  };
+
+  const handleVideoSeeked = () => {
+    // Don't change state on seek, let the video continue playing if it was playing
   };
 
   return (
@@ -74,21 +99,30 @@ export const ProjectCard = ({ project }: ProjectCardProps) => {
       {(project.image_url || project.video_url) && (
         <div className="aspect-video w-full overflow-hidden relative">
           {project.media_type === 'video' && project.video_url ? (
-            <div className="relative w-full h-full">
+            <div className="relative w-full h-full bg-black">
               <video 
                 src={project.video_url} 
                 controls
                 onPlay={handleVideoPlay}
                 onPause={handleVideoPause}
-                className="w-full h-full object-cover"
+                onLoadStart={handleVideoLoadStart}
+                onEnded={handleVideoEnded}
+                onSeeked={handleVideoSeeked}
+                className="w-full h-full object-cover cursor-pointer"
                 poster={project.image_url || undefined} // Use image as video poster
+                preload="metadata"
+                style={{ pointerEvents: 'auto' }}
+                onClick={handleVideoClick}
               >
+                <source src={project.video_url} type="video/mp4" />
+                <source src={project.video_url} type="video/webm" />
+                <source src={project.video_url} type="video/quicktime" />
                 Your browser does not support the video tag.
               </video>
               {!isVideoPlaying && (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                  <div className="bg-white/90 rounded-full p-3">
-                    <Video className="w-6 h-6 text-gray-700" />
+                <div className="absolute inset-0 flex items-center justify-center bg-black/5 pointer-events-none z-10 transition-opacity duration-200">
+                  <div className="bg-white/80 rounded-full p-2 shadow-lg backdrop-blur-sm">
+                    <Play className="w-4 h-4 text-gray-700" />
                   </div>
                 </div>
               )}

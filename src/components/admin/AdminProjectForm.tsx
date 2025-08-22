@@ -69,8 +69,26 @@ export const AdminProjectForm = ({ project, onSubmit, onCancel }: AdminProjectFo
   const handleFileUpload = async (file: File) => {
     if (!file) return;
 
+    // Check file type
+    const isImage = file.type.startsWith('image/');
+    const isVideo = file.type.startsWith('video/') || 
+                   file.name.toLowerCase().endsWith('.mov') ||
+                   file.name.toLowerCase().endsWith('.mp4') ||
+                   file.name.toLowerCase().endsWith('.webm') ||
+                   file.name.toLowerCase().endsWith('.avi') ||
+                   file.name.toLowerCase().endsWith('.mkv');
+
+    if (!isImage && !isVideo) {
+      toast({
+        title: 'Unsupported file type',
+        description: 'Please upload an image or video file',
+        variant: 'destructive'
+      });
+      return;
+    }
+
     const fileSize = file.size / (1024 * 1024); // MB
-    const maxSize = file.type.startsWith('video/') ? 100 : 10; // 100MB for videos, 10MB for images
+    const maxSize = isVideo ? 100 : 10; // 100MB for videos, 10MB for images
 
     if (fileSize > maxSize) {
       toast({
@@ -85,7 +103,7 @@ export const AdminProjectForm = ({ project, onSubmit, onCancel }: AdminProjectFo
     setUploadProgress(0);
 
     try {
-      const fileExt = file.name.split('.').pop();
+      const fileExt = file.name.split('.').pop()?.toLowerCase();
       const fileName = `${Date.now()}.${fileExt}`;
       const filePath = fileName; // Remove the project-media/ prefix
 
@@ -105,7 +123,7 @@ export const AdminProjectForm = ({ project, onSubmit, onCancel }: AdminProjectFo
         .getPublicUrl(filePath);
 
       // Update form data
-      if (file.type.startsWith('video/')) {
+      if (isVideo) {
         setFormData(prev => ({
           ...prev,
           video_url: publicUrl,
@@ -123,7 +141,7 @@ export const AdminProjectForm = ({ project, onSubmit, onCancel }: AdminProjectFo
 
       toast({
         title: 'Upload successful',
-        description: 'File uploaded successfully!'
+        description: `File uploaded successfully! Type: ${isVideo ? 'Video' : 'Image'}`,
       });
 
     } catch (error) {
@@ -242,7 +260,7 @@ export const AdminProjectForm = ({ project, onSubmit, onCancel }: AdminProjectFo
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*,video/*"
+                  accept="image/*,video/*,.mov,.mp4,.webm,.avi,.mkv"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) handleFileUpload(file);
@@ -271,7 +289,7 @@ export const AdminProjectForm = ({ project, onSubmit, onCancel }: AdminProjectFo
                 )}
                 
                 <p className="text-xs text-muted-foreground">
-                  Supports images (JPG, PNG, GIF) and videos (MP4, WebM). Max: 10MB for images, 100MB for videos.
+                  Supports images (JPG, PNG, GIF) and videos (MP4, MOV, WebM, AVI, MKV). Max: 10MB for images, 100MB for videos.
                 </p>
               </div>
             </div>
