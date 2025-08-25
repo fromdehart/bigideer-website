@@ -84,6 +84,10 @@ const Index = () => {
     // Could implement comment count updates here if needed
   };
 
+  const handleProjectCommentAdded = (projectId: string) => {
+    // Could implement comment count updates here if needed
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-primary/5 to-accent/10">
@@ -171,7 +175,10 @@ const Index = () => {
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
           {projects.map((project, index) => (
             <div key={project.id} style={{ animationDelay: `${index * 100}ms` }}>
-              <ProjectCard project={project} />
+              <ProjectCard 
+                project={project} 
+                onCommentAdded={handleProjectCommentAdded}
+              />
             </div>
           ))}
         </div>

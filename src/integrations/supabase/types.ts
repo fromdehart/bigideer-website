@@ -21,7 +21,9 @@ export type Database = {
           content: string
           created_at: string
           id: string
-          idea_id: string
+          idea_id: string | null
+          project_id: string | null
+          status: string
         }
         Insert: {
           author_email?: string | null
@@ -29,7 +31,9 @@ export type Database = {
           content: string
           created_at?: string
           id?: string
-          idea_id: string
+          idea_id?: string | null
+          project_id?: string | null
+          status?: string
         }
         Update: {
           author_email?: string | null
@@ -37,7 +41,9 @@ export type Database = {
           content?: string
           created_at?: string
           id?: string
-          idea_id?: string
+          idea_id?: string | null
+          project_id?: string | null
+          status?: string
         }
         Relationships: [
           {
@@ -47,6 +53,13 @@ export type Database = {
             referencedRelation: "ideas"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "comments_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          }
         ]
       }
       ideas: {

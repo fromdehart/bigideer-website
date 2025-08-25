@@ -1,8 +1,10 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ExternalLink, Github, Sparkles, ChevronDown, ChevronUp, Play, Image, Video } from "lucide-react";
+import { ExternalLink, Github, Sparkles, ChevronDown, ChevronUp, Play, Image, Video, MessageCircle, ChevronDown as ChevronDownIcon, ChevronUp as ChevronUpIcon } from "lucide-react";
 import { useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 interface Project {
   id: string;
@@ -17,15 +19,32 @@ interface Project {
   featured: boolean;
 }
 
-interface ProjectCardProps {
-  project: Project;
+interface Comment {
+  id: string;
+  author_name: string;
+  content: string;
+  created_at: string;
+  status: string;
 }
 
-export const ProjectCard = ({ project }: ProjectCardProps) => {
+interface ProjectCardProps {
+  project: Project;
+  onCommentAdded?: (projectId: string) => void;
+}
+
+export const ProjectCard = ({ project, onCommentAdded }: ProjectCardProps) => {
   const [showFullDescription, setShowFullDescription] = useState(false);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  const [showComments, setShowComments] = useState(false);
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [newComment, setNewComment] = useState("");
+  const [authorName, setAuthorName] = useState("");
+  const [authorEmail, setAuthorEmail] = useState("");
+  const [isSubmittingComment, setIsSubmittingComment] = useState(false);
+  const [isModeratingComment, setIsModeratingComment] = useState(false);
   const descriptionLength = project.description.length;
   const shouldShowToggle = descriptionLength > 100;
+  const { toast } = useToast();
   
   const toggleDescription = () => {
     setShowFullDescription(!showFullDescription);
@@ -77,6 +96,115 @@ export const ProjectCard = ({ project }: ProjectCardProps) => {
 
   const handleVideoSeeked = () => {
     // Don't change state on seek, let the video continue playing if it was playing
+  };
+
+  const fetchComments = async () => {
+    if (comments.length === 0) {
+      try {
+        const result = await supabase
+          .from('comments')
+          .select('*')
+          .eq('project_id', project.id)
+          .eq('status', 'approved')
+          .order('created_at', { ascending: true });
+      
+        if (result.data) {
+          setComments(result.data as any);
+        }
+      } catch (error) {
+        console.error('Error fetching comments:', error);
+      }
+    }
+  };
+
+  const handleToggleComments = async () => {
+    setShowComments(!showComments);
+    if (!showComments) {
+      await fetchComments();
+    }
+  };
+
+  const handleSubmitComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newComment.trim() || !authorName.trim() || !authorEmail.trim()) return;
+
+    setIsSubmittingComment(true);
+
+    try {
+      // First, insert the comment with 'needs_review' status
+      const { data: commentData, error: insertError } = await supabase
+        .from('comments')
+        .insert({
+          project_id: project.id,
+          author_name: authorName.trim(),
+          author_email: authorEmail.trim(),
+          content: newComment.trim(),
+          status: 'needs_review' // Explicitly set status
+        })
+        .select()
+        .single();
+
+      if (insertError) throw insertError;
+
+      // Show moderation message
+      setIsModeratingComment(true);
+      toast({
+        description: "Your comment has been submitted and is being reviewed by AI...",
+      });
+
+      // Call the edge function for AI moderation
+      const { data: moderationResult, error: moderationError } = await supabase.functions.invoke('moderate-content', {
+        body: {
+          content: newComment.trim(),
+          type: 'comment'
+        }
+      });
+
+      if (moderationError) {
+        console.error('Moderation error:', moderationError);
+        // Even if moderation fails, the comment is still submitted for manual review
+        toast({
+          description: "Comment submitted for manual review.",
+        });
+      } else if (moderationResult?.status === 'approved') {
+        // Update the comment status to approved
+        const { error: updateError } = await supabase
+          .from('comments')
+          .update({ status: 'approved' })
+          .eq('id', commentData.id);
+
+        if (!updateError) {
+          toast({
+            description: "Comment approved and posted!",
+          });
+          // Refresh comments to show the new one
+          setComments([]);
+          await fetchComments();
+          if (onCommentAdded) {
+            onCommentAdded(project.id);
+          }
+        }
+      } else {
+        // Comment needs manual review
+        toast({
+          description: "Comment submitted for manual review.",
+        });
+      }
+
+      // Reset form
+      setNewComment("");
+      setAuthorName("");
+      setAuthorEmail("");
+      setIsModeratingComment(false);
+    } catch (error) {
+      console.error('Error submitting comment:', error);
+      toast({
+        description: "Failed to submit comment. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSubmittingComment(false);
+    }
   };
 
   return (
@@ -187,7 +315,7 @@ export const ProjectCard = ({ project }: ProjectCardProps) => {
           ))}
         </div>
         
-        <div className="flex gap-2">
+        <div className="flex gap-2 mb-4">
           {project.demo_url && (
             <Button variant="hero" size="sm" asChild>
               <a href={project.demo_url} target="_blank" rel="noopener noreferrer">
@@ -204,6 +332,84 @@ export const ProjectCard = ({ project }: ProjectCardProps) => {
                 View Code
               </a>
             </Button>
+          )}
+        </div>
+
+        {/* Comments Section */}
+        <div className="border-t pt-4">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleToggleComments}
+            className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
+          >
+            <MessageCircle className="w-4 h-4" />
+            {showComments ? 'Hide Comments' : `Comments (${comments.length})`}
+            {showComments ? <ChevronUpIcon className="w-4 h-4" /> : <ChevronDownIcon className="w-4 h-4" />}
+          </Button>
+
+          {showComments && (
+            <div className="mt-4 space-y-4">
+              {/* Comment Form */}
+              <form onSubmit={handleSubmitComment} className="space-y-3">
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    placeholder="Your name"
+                    value={authorName}
+                    onChange={(e) => setAuthorName(e.target.value)}
+                    className="px-3 py-2 border rounded-md text-sm bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    required
+                  />
+                  <input
+                    type="email"
+                    placeholder="Your email"
+                    value={authorEmail}
+                    onChange={(e) => setAuthorEmail(e.target.value)}
+                    className="px-3 py-2 border rounded-md text-sm bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    required
+                  />
+                </div>
+                <textarea
+                  placeholder="Add a comment..."
+                  value={newComment}
+                  onChange={(e) => setNewComment(e.target.value)}
+                  className="w-full px-3 py-2 border rounded-md text-sm bg-background text-foreground placeholder:text-muted-foreground resize-none focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  rows={3}
+                  required
+                />
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={isSubmittingComment || isModeratingComment}
+                  className="w-full"
+                >
+                  {isSubmittingComment ? 'Submitting...' : isModeratingComment ? 'Reviewing...' : 'Post Comment'}
+                </Button>
+              </form>
+
+              {/* Comments List */}
+              <div className="space-y-3">
+                {comments.map((comment) => (
+                  <div key={comment.id} className="bg-muted/50 rounded-lg p-3">
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="font-medium text-sm text-foreground">
+                        {comment.author_name}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {new Date(comment.created_at).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <p className="text-sm text-foreground">{comment.content}</p>
+                  </div>
+                ))}
+                {comments.length === 0 && (
+                  <p className="text-center text-sm text-muted-foreground py-4">
+                    No comments yet. Be the first to share your thoughts!
+                  </p>
+                )}
+              </div>
+            </div>
           )}
         </div>
       </CardContent>

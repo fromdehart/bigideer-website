@@ -19,7 +19,8 @@ import {
 
 interface Comment {
   id: string;
-  idea_id: string;
+  idea_id: string | null;
+  project_id: string | null;
   author_name: string;
   author_email?: string;
   content: string;
@@ -32,11 +33,17 @@ interface Idea {
   title: string;
 }
 
+interface Project {
+  id: string;
+  title: string;
+}
+
 interface AdminCommentsListProps {}
 
 export const AdminCommentsList = ({}: AdminCommentsListProps) => {
   const [comments, setComments] = useState<Comment[]>([]);
   const [ideas, setIdeas] = useState<{ [key: string]: Idea }>({});
+  const [projects, setProjects] = useState<{ [key: string]: Project }>({});
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
@@ -56,19 +63,38 @@ export const AdminCommentsList = ({}: AdminCommentsListProps) => {
         })));
       }
       
-      // Fetch idea titles for each comment
+      // Fetch idea and project titles for each comment
       if (data && data.length > 0) {
-        const ideaIds = [...new Set(data.map(comment => comment.idea_id))];
-        const { data: ideasData } = await supabase
-          .from('ideas')
-          .select('id, title')
-          .in('id', ideaIds);
+        const ideaIds = [...new Set(data.map(comment => comment.idea_id).filter(Boolean))];
+        const projectIds = [...new Set(data.map(comment => comment.project_id).filter(Boolean))];
         
-        const ideasMap: { [key: string]: Idea } = {};
-        ideasData?.forEach(idea => {
-          ideasMap[idea.id] = idea;
-        });
-        setIdeas(ideasMap);
+        // Fetch ideas
+        if (ideaIds.length > 0) {
+          const { data: ideasData } = await supabase
+            .from('ideas')
+            .select('id, title')
+            .in('id', ideaIds);
+          
+          const ideasMap: { [key: string]: Idea } = {};
+          ideasData?.forEach(idea => {
+            ideasMap[idea.id] = idea;
+          });
+          setIdeas(ideasMap);
+        }
+        
+        // Fetch projects
+        if (projectIds.length > 0) {
+          const { data: projectsData } = await supabase
+            .from('projects')
+            .select('id, title')
+            .in('id', projectIds);
+          
+          const projectsMap: { [key: string]: Project } = {};
+          projectsData?.forEach(project => {
+            projectsMap[project.id] = project;
+          });
+          setProjects(projectsMap);
+        }
       }
     } catch (error) {
       console.error('Error fetching comments:', error);
@@ -193,7 +219,13 @@ export const AdminCommentsList = ({}: AdminCommentsListProps) => {
               <div className="flex-1 space-y-2">
                 <div className="flex items-center gap-2">
                   <h4 className="font-medium text-sm text-muted-foreground">
-                    Comment on: {ideas[comment.idea_id]?.title || 'Unknown Idea'}
+                    Comment on: {
+                      comment.idea_id 
+                        ? ideas[comment.idea_id]?.title || 'Unknown Idea'
+                        : comment.project_id 
+                        ? projects[comment.project_id]?.title || 'Unknown Project'
+                        : 'Unknown'
+                    }
                   </h4>
                   {getStatusBadge(comment.status)}
                 </div>
