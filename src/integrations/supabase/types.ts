@@ -128,7 +128,7 @@ export type Database = {
           demo_url: string | null
           description: string
           featured: boolean | null
-          github_url: string | null
+          video_demo_url: string | null
           id: string
           image_url: string | null
           tags: string[] | null
@@ -140,7 +140,7 @@ export type Database = {
           demo_url?: string | null
           description: string
           featured?: boolean | null
-          github_url?: string | null
+          video_demo_url?: string | null
           id?: string
           image_url?: string | null
           tags?: string[] | null
@@ -152,7 +152,7 @@ export type Database = {
           demo_url?: string | null
           description?: string
           featured?: boolean | null
-          github_url?: string | null
+          video_demo_url?: string | null
           id?: string
           image_url?: string | null
           tags?: string[] | null

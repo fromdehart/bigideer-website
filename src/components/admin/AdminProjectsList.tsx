@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Edit, Trash2, ExternalLink, Github, Star } from 'lucide-react';
+import { Edit, Trash2, ExternalLink, Play, Star } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -23,7 +23,7 @@ interface Project {
   description: string;
   image_url?: string;
   demo_url?: string;
-  github_url?: string;
+  video_demo_url?: string;
   tags: string[];
   featured: boolean;
   created_at: string;
@@ -187,11 +187,11 @@ export const AdminProjectsList = ({ onEdit }: AdminProjectsListProps) => {
                     </Button>
                   )}
                   
-                  {project.github_url && (
+                  {project.video_demo_url && (
                     <Button variant="outline" size="sm" asChild>
-                      <a href={project.github_url} target="_blank" rel="noopener noreferrer">
-                        <Github className="w-4 h-4 mr-1" />
-                        Code
+                      <a href={project.video_demo_url} target="_blank" rel="noopener noreferrer">
+                        <Play className="w-4 h-4 mr-1" />
+                        Watch Demo
                       </a>
                     </Button>
                   )}

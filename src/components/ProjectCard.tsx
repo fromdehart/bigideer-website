@@ -1,7 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ExternalLink, Github, Sparkles, ChevronDown, ChevronUp, Play, Image, Video, MessageCircle, ChevronDown as ChevronDownIcon, ChevronUp as ChevronUpIcon } from "lucide-react";
+import { ExternalLink, Sparkles, ChevronDown, ChevronUp, Play, Image, Video, MessageCircle, ChevronDown as ChevronDownIcon, ChevronUp as ChevronUpIcon } from "lucide-react";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -14,7 +14,7 @@ interface Project {
   video_url?: string;
   media_type?: 'image' | 'video';
   demo_url?: string;
-  github_url?: string;
+  video_demo_url?: string;
   tags: string[];
   featured: boolean;
 }
@@ -50,23 +50,7 @@ export const ProjectCard = ({ project, onCommentAdded }: ProjectCardProps) => {
     setShowFullDescription(!showFullDescription);
   };
 
-  const handleCardClick = (e: React.MouseEvent) => {
-    // Don't trigger card click if clicking on buttons, toggle, or media
-    if ((e.target as HTMLElement).closest('button') || 
-        (e.target as HTMLElement).closest('a') || 
-        (e.target as HTMLElement).closest('video') ||
-        (e.target as HTMLElement).closest('img') ||
-        (e.target as HTMLElement).closest('input') ||
-        (e.target as HTMLElement).closest('select') ||
-        (e.target as HTMLElement).closest('textarea')) {
-      return;
-    }
-    
-    // If there's a demo URL, navigate to it
-    if (project.demo_url) {
-      window.open(project.demo_url, '_blank', 'noopener,noreferrer');
-    }
-  };
+
 
   const handleVideoPlay = () => {
     setIsVideoPlaying(true);
@@ -209,10 +193,9 @@ export const ProjectCard = ({ project, onCommentAdded }: ProjectCardProps) => {
 
   return (
     <Card 
-      className={`group relative overflow-hidden bg-gradient-card shadow-card hover:shadow-magical transition-all duration-300 cursor-pointer ${
+      className={`group relative overflow-hidden bg-gradient-card shadow-card hover:shadow-magical transition-all duration-300 ${
         project.featured ? 'ring-2 ring-primary/20' : ''
       }`}
-      onClick={project.demo_url ? handleCardClick : undefined}
     >
       {project.featured && (
         <div className="absolute top-3 right-3 z-10">
@@ -325,11 +308,11 @@ export const ProjectCard = ({ project, onCommentAdded }: ProjectCardProps) => {
             </Button>
           )}
           
-          {project.github_url && (
+          {project.video_demo_url && (
             <Button variant="outline" size="sm" asChild>
-              <a href={project.github_url} target="_blank" rel="noopener noreferrer">
-                <Github className="w-4 h-4 mr-1" />
-                View Code
+              <a href={project.video_demo_url} target="_blank" rel="noopener noreferrer">
+                <Play className="w-4 h-4 mr-1" />
+                Watch Demo
               </a>
             </Button>
           )}

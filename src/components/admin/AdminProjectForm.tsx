@@ -6,7 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
-import { X, Plus, Upload, Image, Video, Trash2 } from 'lucide-react';
+import { X, Plus, Upload, Image, Video, Trash2, Play } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
@@ -18,7 +18,7 @@ interface Project {
   video_url?: string;
   media_type?: 'image' | 'video';
   demo_url?: string;
-  github_url?: string;
+  video_demo_url?: string;
   tags: string[];
   featured: boolean;
   created_at: string;
@@ -39,7 +39,7 @@ export const AdminProjectForm = ({ project, onSubmit, onCancel }: AdminProjectFo
     video_url: '',
     media_type: 'image' as 'image' | 'video',
     demo_url: '',
-    github_url: '',
+    video_demo_url: '',
     tags: [] as string[],
     featured: false
   });
@@ -59,7 +59,7 @@ export const AdminProjectForm = ({ project, onSubmit, onCancel }: AdminProjectFo
         video_url: project.video_url || '',
         media_type: project.media_type || 'image',
         demo_url: project.demo_url || '',
-        github_url: project.github_url || '',
+        video_demo_url: project.video_demo_url || '',
         tags: project.tags || [],
         featured: project.featured
       });
@@ -359,13 +359,13 @@ export const AdminProjectForm = ({ project, onSubmit, onCancel }: AdminProjectFo
             </div>
             
             <div className="space-y-2">
-              <Label htmlFor="github_url">GitHub URL</Label>
+              <Label htmlFor="video_demo_url">Video Demo URL</Label>
               <Input
-                id="github_url"
+                id="video_demo_url"
                 type="url"
-                value={formData.github_url}
-                onChange={(e) => setFormData({ ...formData, github_url: e.target.value })}
-                placeholder="https://github.com/username/repo"
+                value={formData.video_demo_url}
+                onChange={(e) => setFormData({ ...formData, video_demo_url: e.target.value })}
+                placeholder="https://youtube.com/watch?v=... or https://vimeo.com/..."
                 className="focus-ring"
               />
             </div>
